@@ -7,6 +7,7 @@
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import Star from '@lucide/svelte/icons/star';
 	import Truck from '@lucide/svelte/icons/truck';
+	import { logo512 } from '#lib/assets/brand.js';
 	import EmptyState from '#lib/components/store/EmptyState.svelte';
 	import ExternalLink from '#lib/components/store/ExternalLink.svelte';
 	import ProductGrid from '#lib/components/store/ProductGrid.svelte';
@@ -14,7 +15,7 @@
 	import Seo from '#lib/components/store/Seo.svelte';
 	import { stageTint } from '#lib/domain/color.js';
 	import { formatMoney } from '#lib/domain/money.js';
-	import { imageUrl } from '#lib/domain/store-product.js';
+	import { imageUrl, photoSrcset, photoUrl } from '#lib/domain/store-product.js';
 	import { whatsappLink } from '#lib/domain/whatsapp.js';
 	import { cn } from '#lib/utils.js';
 	import type { PageProps } from './$types';
@@ -157,11 +158,7 @@
 			<div
 				class="absolute inset-0 grid place-items-center rounded-lg border border-border bg-surface-raised"
 			>
-				<img
-					src="/brand/ourologo.webp"
-					alt=""
-					class="size-56 rounded-full object-cover shadow-xl"
-				/>
+				<img src={logo512} alt="" class="size-56 rounded-full object-cover shadow-xl" />
 			</div>
 		{/if}
 		<span
@@ -185,11 +182,14 @@
 				Todas <ArrowRight size={16} stroke-width={1.75} />
 			</a>
 		</div>
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -- carrusel con scroll horizontal: accesible por teclado -->
 		<ul
-			class="flex [scrollbar-width:none] gap-4 overflow-x-auto pb-2 md:gap-6 [&::-webkit-scrollbar]:hidden"
+			class="flex snap-x snap-proximity scroll-px-4 [scrollbar-width:none] gap-4 overflow-x-auto overscroll-x-contain pb-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:gap-6 [&::-webkit-scrollbar]:hidden"
+			tabindex="0"
+			aria-label="Compra por fandom"
 		>
 			{#each data.fandoms as fandom, i (fandom.id)}
-				<li class="shrink-0">
+				<li class="shrink-0 snap-start">
 					<a
 						href={resolve('/(store)/colecciones/[slug]', { slug: fandom.slug })}
 						class="group flex w-20 flex-col items-center gap-2 text-center md:w-28"
@@ -226,7 +226,7 @@
 {/if}
 
 <!-- Category mosaic -->
-<section class="mx-auto max-w-7xl px-4 pb-16 md:px-6" aria-labelledby="categorias">
+<section class="mx-auto max-w-7xl px-4 pb-16 below-fold md:px-6" aria-labelledby="categorias">
 	<h2 id="categorias" class="sr-only">Categorías</h2>
 	<ul class="grid auto-rows-[150px] grid-cols-2 gap-3 md:auto-rows-[200px] md:grid-cols-3 md:gap-4">
 		{#each data.categoryCovers as category, i (category.id)}
@@ -325,7 +325,7 @@
 			{/each}
 		</div>
 	</div>
-	<ProductGrid products={newest}>
+	<ProductGrid products={newest} eagerCount={0}>
 		{#snippet empty()}
 			<EmptyState
 				title={data.total ? 'Nada por aquí con ese filtro' : 'Estamos subiendo el catálogo'}
@@ -367,7 +367,7 @@
 
 <!-- Featured collection -->
 {#if data.spotlight}
-	<section class="mx-auto max-w-7xl px-4 pb-20 md:px-6">
+	<section class="mx-auto max-w-7xl px-4 pb-20 below-fold md:px-6">
 		<!-- Always ink: `dark` scopes the night tokens to the banner. -->
 		<div
 			class="dark grid overflow-hidden rounded-lg border border-border bg-surface text-foreground md:min-h-[420px] md:grid-cols-2"
@@ -408,7 +408,7 @@
 
 <!-- Customer photos -->
 {#if data.ugc.length}
-	<section class="mx-auto max-w-7xl px-4 pb-20 md:px-6" aria-labelledby="clientes">
+	<section class="mx-auto max-w-7xl px-4 pb-20 below-fold md:px-6" aria-labelledby="clientes">
 		<div class="mb-6 flex items-end justify-between gap-4">
 			<div>
 				<h2 id="clientes" class="text-2xl md:text-3xl">Así lo llevan ustedes</h2>
@@ -421,18 +421,26 @@
 				Galería <ArrowRight size={16} stroke-width={1.75} />
 			</a>
 		</div>
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -- carrusel con scroll horizontal: accesible por teclado -->
 		<ul
-			class="flex [scrollbar-width:none] gap-3 overflow-x-auto md:grid md:grid-cols-5 md:overflow-visible [&::-webkit-scrollbar]:hidden"
+			class="flex snap-x snap-proximity scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:grid md:snap-none md:grid-cols-5 md:overflow-visible [&::-webkit-scrollbar]:hidden"
+			tabindex="0"
+			aria-label="Fotos de clientes"
 		>
 			{#each data.ugc as review (review.id)}
-				<li class="relative w-44 shrink-0 overflow-hidden rounded-lg md:w-auto">
-					<img
-						src={review.foto}
-						alt="Foto de un cliente"
-						loading="lazy"
-						draggable="false"
-						class="aspect-square w-full object-cover image-guard"
-					/>
+				<li class="relative w-44 shrink-0 snap-start overflow-hidden rounded-lg md:w-auto">
+					{#if review.foto}
+						<img
+							src={photoUrl(review.foto, 400)}
+							srcset={photoSrcset(review.foto)}
+							sizes="(min-width: 768px) 20vw, 176px"
+							alt="Foto de un cliente"
+							loading="lazy"
+							decoding="async"
+							draggable="false"
+							class="aspect-square w-full object-cover image-guard"
+						/>
+					{/if}
 					<span
 						class="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-overlay px-2.5 py-1 text-xs font-semibold text-overlay-foreground"
 					>
@@ -446,7 +454,7 @@
 {/if}
 
 <!-- Custom orders workshop showcase -->
-<section class="mx-auto max-w-7xl px-4 pb-20 md:px-6" aria-labelledby="encargos-taller">
+<section class="mx-auto max-w-7xl px-4 pb-20 below-fold md:px-6" aria-labelledby="encargos-taller">
 	<div
 		class="grid gap-10 border-y border-border py-12 lg:grid-cols-[1fr_1.4fr] lg:items-start lg:gap-14"
 	>
@@ -484,7 +492,7 @@
 </section>
 
 <!-- Trust bar -->
-<section class="mx-auto max-w-7xl px-4 md:px-6" aria-label="Cómo compras en Ouroboros">
+<section class="mx-auto max-w-7xl px-4 below-fold md:px-6" aria-label="Cómo compras en Ouroboros">
 	<ul class="grid gap-6 border-y border-border py-8 sm:grid-cols-2 lg:grid-cols-4">
 		<li class="flex items-center gap-3">
 			<span

@@ -11,13 +11,12 @@
 		FileSpreadsheet,
 		LoaderCircle,
 		RotateCcw,
-		Upload,
-		X
+		Upload
 	} from '@lucide/svelte';
-	import { Dialog } from 'bits-ui';
 	import { strToU8, zipSync } from 'fflate';
 	import FormMessage from '#lib/components/admin/FormMessage.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Panel } from '#lib/components/ui/panel/index.js';
 	import { fitToBudget, readImportPackage } from '#lib/client/import-package.js';
 	import { toCsv } from '#lib/domain/csv.js';
 	import {
@@ -359,111 +358,90 @@
 	CSV junto con las imágenes sueltas). Primero revisamos todo sin guardar nada hasta que confirmes.
 </p>
 
-<Dialog.Root bind:open={tutorialOpen}>
-	<Dialog.Portal>
-		<Dialog.Overlay
-			class="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0"
-		/>
-		<Dialog.Content
-			class="fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-border bg-card text-card-foreground shadow-2xl outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
-		>
-			<div class="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
-				<div>
-					<Dialog.Title class="font-display text-lg text-foreground">
-						Cómo cargar tus productos en 4 pasos
-					</Dialog.Title>
-					<Dialog.Description class="mt-1 text-sm text-muted-foreground">
-						Prepara tu hoja de cálculo y tus imágenes sin preocuparte por perder cambios.
-					</Dialog.Description>
-				</div>
-				<Dialog.Close
-					class="-m-2 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-surface-raised hover:text-foreground"
-					aria-label="Cerrar tutorial"
+<Panel
+	bind:open={tutorialOpen}
+	title="Cómo cargar tus productos en 4 pasos"
+	description="Prepara tu hoja de cálculo y tus imágenes sin preocuparte por perder cambios."
+	size="lg"
+	closeLabel="Cerrar tutorial"
+>
+	<div class="space-y-4 text-sm">
+		<ol class="space-y-3">
+			<li class="flex gap-3 rounded-lg border border-border bg-surface-raised/50 p-3.5">
+				<span
+					class="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
 				>
-					<X size={20} strokeWidth={1.75} />
-				</Dialog.Close>
-			</div>
-
-			<div class="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-sm">
-				<ol class="space-y-3">
-					<li class="flex gap-3 rounded-lg border border-border bg-surface-raised/50 p-3.5">
-						<span
-							class="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
-						>
-							1
-						</span>
-						<div>
-							<p class="font-medium text-foreground">Descarga la plantilla</p>
-							<p class="mt-0.5 text-muted-foreground">
-								Baja el archivo <code>productos.csv</code> para abrirlo en Excel, Numbers o Google
-								Sheets, o el paquete <code>.zip</code> que ya trae imágenes de prueba.
-							</p>
-						</div>
-					</li>
-					<li class="flex gap-3 rounded-lg border border-border bg-surface-raised/50 p-3.5">
-						<span
-							class="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
-						>
-							2
-						</span>
-						<div>
-							<p class="font-medium text-foreground">Llena una fila por producto</p>
-							<p class="mt-0.5 text-muted-foreground">
-								En las columnas de imagen escribe solo el nombre del archivo (ej.
-								<code>calavera.png</code>). Si varios productos usan el mismo diseño PNG, el sistema
-								lo sube una sola vez y lo comparte.
-							</p>
-						</div>
-					</li>
-					<li class="flex gap-3 rounded-lg border border-border bg-surface-raised/50 p-3.5">
-						<span
-							class="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
-						>
-							3
-						</span>
-						<div>
-							<p class="font-medium text-foreground">Junta el CSV con tus imágenes</p>
-							<p class="mt-0.5 text-muted-foreground">
-								Comprime tu <code>productos.csv</code> y la carpeta de imágenes en un archivo
-								<code>.zip</code> (o selecciona el CSV y las imágenes sueltas al mismo tiempo).
-							</p>
-						</div>
-					</li>
-					<li class="flex gap-3 rounded-lg border border-border bg-surface-raised/50 p-3.5">
-						<span
-							class="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
-						>
-							4
-						</span>
-						<div>
-							<p class="font-medium text-foreground">Revisa el diagnóstico y confirma</p>
-							<p class="mt-0.5 text-muted-foreground">
-								Primero verás qué filas están listas y cuáles tienen algún dato por corregir. Nada
-								se guarda hasta que pulses <strong>Importar</strong>.
-							</p>
-						</div>
-					</li>
-				</ol>
-			</div>
-
-			<div
-				class="flex flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-4"
-			>
-				<div class="flex flex-wrap gap-2">
-					<Button variant="outline" class="min-h-11" onclick={downloadCsvTemplate}>
-						<FileSpreadsheet size={18} strokeWidth={1.75} aria-hidden="true" />
-						Descargar CSV
-					</Button>
-					<Button variant="outline" class="min-h-11" onclick={downloadTemplate}>
-						<Download size={18} strokeWidth={1.75} aria-hidden="true" />
-						Descargar ZIP de ejemplo
-					</Button>
+					1
+				</span>
+				<div>
+					<p class="font-medium text-foreground">Descarga la plantilla</p>
+					<p class="mt-0.5 text-muted-foreground">
+						Baja el archivo <code>productos.csv</code> para abrirlo en Excel, Numbers o Google
+						Sheets, o el paquete <code>.zip</code> que ya trae imágenes de prueba.
+					</p>
 				</div>
-				<Button class="min-h-11" onclick={() => (tutorialOpen = false)}>Entendido</Button>
+			</li>
+			<li class="flex gap-3 rounded-lg border border-border bg-surface-raised/50 p-3.5">
+				<span
+					class="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
+				>
+					2
+				</span>
+				<div>
+					<p class="font-medium text-foreground">Llena una fila por producto</p>
+					<p class="mt-0.5 text-muted-foreground">
+						En las columnas de imagen escribe solo el nombre del archivo (ej.
+						<code>calavera.png</code>). Si varios productos usan el mismo diseño PNG, el sistema lo
+						sube una sola vez y lo comparte.
+					</p>
+				</div>
+			</li>
+			<li class="flex gap-3 rounded-lg border border-border bg-surface-raised/50 p-3.5">
+				<span
+					class="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
+				>
+					3
+				</span>
+				<div>
+					<p class="font-medium text-foreground">Junta el CSV con tus imágenes</p>
+					<p class="mt-0.5 text-muted-foreground">
+						Comprime tu <code>productos.csv</code> y la carpeta de imágenes en un archivo
+						<code>.zip</code> (o selecciona el CSV y las imágenes sueltas al mismo tiempo).
+					</p>
+				</div>
+			</li>
+			<li class="flex gap-3 rounded-lg border border-border bg-surface-raised/50 p-3.5">
+				<span
+					class="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
+				>
+					4
+				</span>
+				<div>
+					<p class="font-medium text-foreground">Revisa el diagnóstico y confirma</p>
+					<p class="mt-0.5 text-muted-foreground">
+						Primero verás qué filas están listas y cuáles tienen algún dato por corregir. Nada se
+						guarda hasta que pulses <strong>Importar</strong>.
+					</p>
+				</div>
+			</li>
+		</ol>
+	</div>
+	{#snippet footer()}
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<div class="flex flex-wrap gap-2">
+				<Button variant="outline" class="min-h-11" onclick={downloadCsvTemplate}>
+					<FileSpreadsheet size={18} strokeWidth={1.75} aria-hidden="true" />
+					Descargar CSV
+				</Button>
+				<Button variant="outline" class="min-h-11" onclick={downloadTemplate}>
+					<Download size={18} strokeWidth={1.75} aria-hidden="true" />
+					Descargar ZIP de ejemplo
+				</Button>
 			</div>
-		</Dialog.Content>
-	</Dialog.Portal>
-</Dialog.Root>
+			<Button class="min-h-11" onclick={() => (tutorialOpen = false)}>Entendido</Button>
+		</div>
+	{/snippet}
+</Panel>
 
 <FormMessage {error} class="mt-6" />
 
@@ -565,16 +543,12 @@
 		</div>
 
 		{#if phase === 'importando' || phase === 'terminado'}
-			<div
-				class="mt-4 h-2 overflow-hidden rounded-full bg-surface-raised"
-				role="progressbar"
+			<progress
+				class="import-bar mt-4"
+				max={100}
+				value={progress}
 				aria-label="Avance de la importación"
-				aria-valuemin={0}
-				aria-valuemax={100}
-				aria-valuenow={progress}
-			>
-				<div class="h-full bg-primary transition-[width]" style:width="{progress}%"></div>
-			</div>
+			></progress>
 		{/if}
 		{#if phase === 'terminado' && createdCount}
 			<p class="mt-3 text-sm text-success">

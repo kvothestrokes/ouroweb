@@ -5,12 +5,14 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<meta name="theme-color" content="#faf7f2" />
+		<meta name="color-scheme" content="light" />
 		<script>
 			// Night theme before the first paint, so there is no flash. Day is the default.
 			try {
 				if (localStorage.getItem('ouroboros:tema') === 'noche') {
 					document.documentElement.classList.add('dark');
 					document.querySelector('meta[name="theme-color"]').content = '#0b0a0d';
+					document.querySelector('meta[name="color-scheme"]').content = 'dark';
 				}
 			} catch {}
 		</script>

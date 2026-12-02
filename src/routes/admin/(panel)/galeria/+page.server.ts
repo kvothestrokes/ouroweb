@@ -49,7 +49,9 @@ export const actions = {
 		const { error: insertError } = await locals.supabase.from('gallery_items').insert({
 			imagekit_path: path,
 			titulo: cleanText(String(form.get('titulo') ?? '')).slice(0, 120),
-			collection_id: collectionFrom(form)
+			collection_id: collectionFrom(form),
+			ancho: prepared.width,
+			alto: prepared.height
 		});
 		if (insertError) {
 			await deleteImageByPath(path);

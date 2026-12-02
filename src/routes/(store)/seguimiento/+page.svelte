@@ -5,7 +5,7 @@
 	import PackageSearch from '@lucide/svelte/icons/package-search';
 	import Star from '@lucide/svelte/icons/star';
 	import { downscaleImage } from '#lib/client/downscale-image.js';
-	import { deliveryLabel } from '#lib/domain/checkout.js';
+	import { deliveryLabel } from '#lib/domain/delivery.js';
 	import { formatMoney } from '#lib/domain/money.js';
 	import { STATUS_LABELS, type OrderStatus } from '#lib/domain/order-status.js';
 	import { cn } from '#lib/utils.js';

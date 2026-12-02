@@ -26,17 +26,17 @@ son anime ni cultura pop **no se suben**, aunque estén bonitos.
 
 Cada producto de esta carga lleva estos valores fijos:
 
-| Campo | Valor | Nota |
-|---|---|---|
-| `categoria` | `ropa` | slug exacto. Si el catálogo trae otra subcategoría de playeras, **pregunta** antes de usarla. |
-| `tipo_prenda` | el nombre exacto del tipo de prenda del catálogo | casi seguro `Playera`. Se compara sin acentos ni mayúsculas, pero el nombre debe existir. |
-| `tipo_imagen` | `mockup` | **siempre**, en este lote. `foto` no se usa aquí. |
-| `modo_stock` | `bajo_pedido` | no se carga inventario en esta corrida. |
-| `activo` | `si` | **vacío = borrador oculto.** Si se te olvida, nada aparece en la tienda. |
-| `destacado` | `no` | |
-| `colecciones` | vacío | salvo que `catalogo.md` liste los slugs reales y el nombre encaje. |
-| `precio` | vacío | la prenda hereda el precio de su tipo. Solo se escribe si el snapshot dice que el tipo no tiene precio. |
-| `precio_oferta`, `oferta_hasta` | vacío | |
+| Campo                           | Valor                                            | Nota                                                                                                    |
+| ------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `categoria`                     | `ropa`                                           | slug exacto. Si el catálogo trae otra subcategoría de playeras, **pregunta** antes de usarla.           |
+| `tipo_prenda`                   | el nombre exacto del tipo de prenda del catálogo | casi seguro `Playera`. Se compara sin acentos ni mayúsculas, pero el nombre debe existir.               |
+| `tipo_imagen`                   | `mockup`                                         | **siempre**, en este lote. `foto` no se usa aquí.                                                       |
+| `modo_stock`                    | `bajo_pedido`                                    | no se carga inventario en esta corrida.                                                                 |
+| `activo`                        | `si`                                             | **vacío = borrador oculto.** Si se te olvida, nada aparece en la tienda.                                |
+| `destacado`                     | `no`                                             |                                                                                                         |
+| `colecciones`                   | vacío                                            | salvo que `catalogo.md` liste los slugs reales y el nombre encaje.                                      |
+| `precio`                        | vacío                                            | la prenda hereda el precio de su tipo. Solo se escribe si el snapshot dice que el tipo no tiene precio. |
+| `precio_oferta`, `oferta_hasta` | vacío                                            |                                                                                                         |
 
 El resultado por producto es: **nombre legible + slug + categoría + tipo de prenda + diseño PNG**.
 Eso es la "clasificación".
@@ -95,14 +95,14 @@ Dimensiones: ancho entre **400 y 1600 px**. Fuera de rango se anota en `nota` y 
 
 El error caro es subir una foto como si fuera un diseño. Señales, en orden de peso:
 
-| Señal | Diseño | Foto de producto |
-|---|---|---|
-| Extensión | `.png` | `.jpg`, `.jpeg`, `.webp`, o `.png` sin alfa |
-| Borde de la imagen | transparente | opaco, blanco, gris, mesa, pared |
-| Contenido | el dibujo solo | se ve la taza, la playera, el cuerpo, la mesa |
-| Sombra o reflejo | no | sí |
-| Tamaño y origen | arte a escala | 2000 px o más, con EXIF de cámara o resize de mensajería |
-| Nombre | suele describir el diseño | `IMG_20240612_…`, `WhatsApp Image …`, `Screenshot …` |
+| Señal              | Diseño                    | Foto de producto                                         |
+| ------------------ | ------------------------- | -------------------------------------------------------- |
+| Extensión          | `.png`                    | `.jpg`, `.jpeg`, `.webp`, o `.png` sin alfa              |
+| Borde de la imagen | transparente              | opaco, blanco, gris, mesa, pared                         |
+| Contenido          | el dibujo solo            | se ve la taza, la playera, el cuerpo, la mesa            |
+| Sombra o reflejo   | no                        | sí                                                       |
+| Tamaño y origen    | arte a escala             | 2000 px o más, con EXIF de cámara o resize de mensajería |
+| Nombre             | suele describir el diseño | `IMG_20240612_…`, `WhatsApp Image …`, `Screenshot …`     |
 
 Casos que **confunden** y hay que resolver a mano:
 
@@ -257,11 +257,11 @@ Un ZIP por lote, con el CSV y las imágenes de las filas que van en él:
 **Nada se sube sin una orden explícita.** El agente no importa por iniciativa propia, ni siquiera
 cuando todo valide y esté aprobado. Prepara, informa, y se detiene.
 
-| Fase | Qué produce | Qué escribe fuera de la carpeta de trabajo |
-|---|---|---|
-| A — Inventario y clasificación | `clasificacion.csv`, `contacto.html`, `dudosas/` | **Nada** |
-| B — CSV y paquete | `productos.csv`, `lote-01.zip` | **Nada** |
-| C — Importar | `resultados.md` | Productos en la tienda, **solo el lote ordenado** |
+| Fase                           | Qué produce                                      | Qué escribe fuera de la carpeta de trabajo        |
+| ------------------------------ | ------------------------------------------------ | ------------------------------------------------- |
+| A — Inventario y clasificación | `clasificacion.csv`, `contacto.html`, `dudosas/` | **Nada**                                          |
+| B — CSV y paquete              | `productos.csv`, `lote-01.zip`                   | **Nada**                                          |
+| C — Importar                   | `resultados.md`                                  | Productos en la tienda, **solo el lote ordenado** |
 
 ### 9.1 Fase A — inventario y clasificación (sin tocar la tienda)
 
@@ -271,20 +271,20 @@ Recorre la carpeta y clasifica **todas** las imágenes según §4. En esta fase 
 Produce `clasificacion.csv`, una fila por imagen y numerada. La columna `#` es la forma de hablar
 de una imagen ("la 47") sin escribir el nombre completo.
 
-| Columna | Quién la llena | Contenido |
-|---|---|---|
-| `#` | agente | número estable, 1..N |
-| `archivo` | agente | nombre original, tal cual, sin ruta |
-| `destino` | agente | `diseno-playera`, `plantilla-taza`, `foto-producto` o `excluida` (§4.5) |
-| `tema` | agente | `anime`, `cultura-pop`, `otro` o `revisar` |
-| `nombre_propuesto` | agente | ≤ 80 caracteres, legible. Vacío en las `excluida` |
-| `slug_propuesto` | agente | ASCII, único. Vacío en las `excluida` |
-| `tipo_prenda` | agente | del catálogo, literal. Solo en `diseno-playera` |
-| `colores` | agente | del catálogo, literal, separados por `|`. Solo en `diseno-playera` |
-| `confianza` | agente | `alta`, `media` o `baja` |
-| `nota` | agente | una línea: por qué ese destino o qué le falta |
-| `estado` | **Carlos** | vacío = pendiente; `si` = incluir; `no` = descartar |
-| `nombre_final` | **Carlos** | opcional, si corrige el nombre propuesto |
+| Columna            | Quién la llena | Contenido                                                               |
+| ------------------ | -------------- | ----------------------------------------------------------------------- |
+| `#`                | agente         | número estable, 1..N                                                    |
+| `archivo`          | agente         | nombre original, tal cual, sin ruta                                     |
+| `destino`          | agente         | `diseno-playera`, `plantilla-taza`, `foto-producto` o `excluida` (§4.5) |
+| `tema`             | agente         | `anime`, `cultura-pop`, `otro` o `revisar`                              |
+| `nombre_propuesto` | agente         | ≤ 80 caracteres, legible. Vacío en las `excluida`                       |
+| `slug_propuesto`   | agente         | ASCII, único. Vacío en las `excluida`                                   |
+| `tipo_prenda`      | agente         | del catálogo, literal. Solo en `diseno-playera`                         |
+| `colores`          | agente         | del catálogo, literal, separados por `                                  | `. Solo en `diseno-playera` |
+| `confianza`        | agente         | `alta`, `media` o `baja`                                                |
+| `nota`             | agente         | una línea: por qué ese destino o qué le falta                           |
+| `estado`           | **Carlos**     | vacío = pendiente; `si` = incluir; `no` = descartar                     |
+| `nombre_final`     | **Carlos**     | opcional, si corrige el nombre propuesto                                |
 
 Reglas de la Fase A:
 
@@ -329,7 +329,7 @@ Sin Compuerta 1 cerrada no empieza la Fase B.
 
 ### 9.4 Compuerta 2 — la orden de subir
 
-El agente se detiene y espera una orden que nombre el lote: *"sube el lote 01"*.
+El agente se detiene y espera una orden que nombre el lote: _"sube el lote 01"_.
 
 Antes de actuar, repite en un solo mensaje: cuántas filas, qué slugs, y qué quedó fuera. Si la
 orden es ambigua ("súbelo", "adelante", "dale"), si llega antes de la Compuerta 1, o si no dice
@@ -359,44 +359,44 @@ para un lote concreto, y en ese caso se aplica igual todo lo anterior.
 Las filas sobre productos `foto` no aplican a este lote (aquí todo es `mockup`), pero se quedan
 en la tabla porque el validador emite los mismos mensajes.
 
-| Mensaje | Causa | Arreglo |
-|---|---|---|
-| `Columnas desconocidas: …` | Encabezado con acentos, mayúsculas raras o columna inventada | Usa los 21 nombres exactos de §6 |
-| `Faltan columnas obligatorias: …` | Falta `nombre`, `categoria` o `tipo_imagen` | Agrégalas |
-| `Columnas repetidas: …` | El encabezado repite una columna | Deja una sola |
-| `El CSV está mal formado: …` | Comillas sin cerrar | Revisa las comillas |
-| `No existe la categoría «X»` | Slug de categoría mal escrito | Usa el slug exacto de `catalogo.md` (`ropa`) |
-| `tipo_imagen debe ser «mockup» o «foto»` | Valor distinto o vacío | Corrige; sin acentos |
-| `No existe el tipo de prenda «X»` | El nombre no está en el catálogo | Cópialo literal de `catalogo.md` |
-| `El color «X» no existe para …` | Color mal escrito o de otra prenda | Copia literal; verifica que sea de ese tipo |
-| `El diseño «x.png» debe ser un PNG` | Extensión distinta de `.png` | Convierte a PNG con transparencia |
-| `Falta el archivo «x.png» en el paquete` | El nombre del CSV no coincide con el del ZIP | Renombra o corrige el CSV (ojo con acentos) |
-| `Falta el diseño: …` | Fila `mockup` sin diseño | Llena `diseno_oscura` o `diseno_clara` |
-| `Usa diseno_existente o los archivos del diseño, no ambos` | Mezcla | Deja uno |
-| `Los productos tipo foto no llevan diseño` | Fila `foto` con columnas de diseño | Límpialas |
-| `Los productos tipo foto necesitan al menos una foto` | `fotos` vacío | Agrega el archivo |
-| `Máximo 8 fotos por producto` | Demasiadas | Recorta la lista |
-| `Elige al menos un color.` | `mockup` sin `colores` | Agrega al menos uno |
-| `La descripción es muy larga (máximo 2000 caracteres)` | Texto largo | Recorta |
-| `Escribe el nombre del producto.` | `nombre` vacío o > 80 | Corrige (≤ 80) |
-| `Revisa el precio.` | Texto no numérico | `170` o `170.50`, sin símbolos |
-| `La oferta debe ser menor que el precio normal` | Descuento mal calculado | Baja `precio_oferta` |
-| `Revisa la fecha de fin de la oferta.` | Formato distinto de `AAAA-MM-DD` | Corrige o vacía |
-| `Escribe el precio de oferta o quita la fecha.` | Fecha sin precio | Igual |
-| `Para cargar stock pon modo_stock = stock.` | `stock` con `bajo_pedido` | Usa `bajo_pedido` y vacía `stock` |
-| `Revisa la columna stock: …` | Formato `color:talla=cantidad` | Corrige o vacía |
-| `modo_stock debe ser «stock» o «bajo_pedido»` | Otro valor | `bajo_pedido` |
-| `colores solo aplica cuando el producto tiene tipo_prenda.` | Colores sin prenda | Agrega `tipo_prenda` |
-| `No existe la colección «X»` | Slug inventado | Vacía la columna |
-| `Ya existe un producto con el slug «X»` | Choca con la tienda o con un lote ya importado | Cambia el slug, o sáltate la fila si ya se importó |
-| `El slug «X» se repite: ya lo usa la línea N` | Duplicado en el mismo CSV | Renombra uno |
-| `Hay dos imágenes llamadas «x»` | Mismo nombre en dos carpetas | Renombra una |
-| `Hay más de un CSV` | CSV extra en el ZIP | Deja solo `productos.csv` |
-| `Sube un solo ZIP por carga` | Dos ZIP seleccionados | Uno a la vez |
-| `No pudimos abrir el ZIP` | ZIP dañado o contraseña | Vuelve a comprimirlo |
-| `El ZIP es demasiado grande (…)` | > 2000 archivos, > 600 MB o > 40 MB por imagen | Parte en lotes |
-| `Las imágenes de esta fila pesan más de 4 MB aun reducidas` | Filo demasiado pesado | Reduce o separa |
-| `No pudimos leer la fila` | CSV con comillas sin cerrar | Revisa las comillas |
+| Mensaje                                                     | Causa                                                        | Arreglo                                            |
+| ----------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------- |
+| `Columnas desconocidas: …`                                  | Encabezado con acentos, mayúsculas raras o columna inventada | Usa los 21 nombres exactos de §6                   |
+| `Faltan columnas obligatorias: …`                           | Falta `nombre`, `categoria` o `tipo_imagen`                  | Agrégalas                                          |
+| `Columnas repetidas: …`                                     | El encabezado repite una columna                             | Deja una sola                                      |
+| `El CSV está mal formado: …`                                | Comillas sin cerrar                                          | Revisa las comillas                                |
+| `No existe la categoría «X»`                                | Slug de categoría mal escrito                                | Usa el slug exacto de `catalogo.md` (`ropa`)       |
+| `tipo_imagen debe ser «mockup» o «foto»`                    | Valor distinto o vacío                                       | Corrige; sin acentos                               |
+| `No existe el tipo de prenda «X»`                           | El nombre no está en el catálogo                             | Cópialo literal de `catalogo.md`                   |
+| `El color «X» no existe para …`                             | Color mal escrito o de otra prenda                           | Copia literal; verifica que sea de ese tipo        |
+| `El diseño «x.png» debe ser un PNG`                         | Extensión distinta de `.png`                                 | Convierte a PNG con transparencia                  |
+| `Falta el archivo «x.png» en el paquete`                    | El nombre del CSV no coincide con el del ZIP                 | Renombra o corrige el CSV (ojo con acentos)        |
+| `Falta el diseño: …`                                        | Fila `mockup` sin diseño                                     | Llena `diseno_oscura` o `diseno_clara`             |
+| `Usa diseno_existente o los archivos del diseño, no ambos`  | Mezcla                                                       | Deja uno                                           |
+| `Los productos tipo foto no llevan diseño`                  | Fila `foto` con columnas de diseño                           | Límpialas                                          |
+| `Los productos tipo foto necesitan al menos una foto`       | `fotos` vacío                                                | Agrega el archivo                                  |
+| `Máximo 8 fotos por producto`                               | Demasiadas                                                   | Recorta la lista                                   |
+| `Elige al menos un color.`                                  | `mockup` sin `colores`                                       | Agrega al menos uno                                |
+| `La descripción es muy larga (máximo 2000 caracteres)`      | Texto largo                                                  | Recorta                                            |
+| `Escribe el nombre del producto.`                           | `nombre` vacío o > 80                                        | Corrige (≤ 80)                                     |
+| `Revisa el precio.`                                         | Texto no numérico                                            | `170` o `170.50`, sin símbolos                     |
+| `La oferta debe ser menor que el precio normal`             | Descuento mal calculado                                      | Baja `precio_oferta`                               |
+| `Revisa la fecha de fin de la oferta.`                      | Formato distinto de `AAAA-MM-DD`                             | Corrige o vacía                                    |
+| `Escribe el precio de oferta o quita la fecha.`             | Fecha sin precio                                             | Igual                                              |
+| `Para cargar stock pon modo_stock = stock.`                 | `stock` con `bajo_pedido`                                    | Usa `bajo_pedido` y vacía `stock`                  |
+| `Revisa la columna stock: …`                                | Formato `color:talla=cantidad`                               | Corrige o vacía                                    |
+| `modo_stock debe ser «stock» o «bajo_pedido»`               | Otro valor                                                   | `bajo_pedido`                                      |
+| `colores solo aplica cuando el producto tiene tipo_prenda.` | Colores sin prenda                                           | Agrega `tipo_prenda`                               |
+| `No existe la colección «X»`                                | Slug inventado                                               | Vacía la columna                                   |
+| `Ya existe un producto con el slug «X»`                     | Choca con la tienda o con un lote ya importado               | Cambia el slug, o sáltate la fila si ya se importó |
+| `El slug «X» se repite: ya lo usa la línea N`               | Duplicado en el mismo CSV                                    | Renombra uno                                       |
+| `Hay dos imágenes llamadas «x»`                             | Mismo nombre en dos carpetas                                 | Renombra una                                       |
+| `Hay más de un CSV`                                         | CSV extra en el ZIP                                          | Deja solo `productos.csv`                          |
+| `Sube un solo ZIP por carga`                                | Dos ZIP seleccionados                                        | Uno a la vez                                       |
+| `No pudimos abrir el ZIP`                                   | ZIP dañado o contraseña                                      | Vuelve a comprimirlo                               |
+| `El ZIP es demasiado grande (…)`                            | > 2000 archivos, > 600 MB o > 40 MB por imagen               | Parte en lotes                                     |
+| `Las imágenes de esta fila pesan más de 4 MB aun reducidas` | Filo demasiado pesado                                        | Reduce o separa                                    |
+| `No pudimos leer la fila`                                   | CSV con comillas sin cerrar                                  | Revisa las comillas                                |
 
 ## 11. Entregables por fase
 

@@ -1,19 +1,8 @@
 import { z } from 'zod';
+import { DELIVERY_METHODS, type DeliveryMethod } from './delivery.js';
 import type { FormResult } from './catalog.js';
 import { normalizeMxPhone } from './phone.js';
 import { isSlug } from './slug.js';
-
-export const DELIVERY_METHODS = [
-	{ value: 'recoger', label: 'Recoger en el taller' },
-	{ value: 'domicilio', label: 'Entrega a domicilio (local)' },
-	{ value: 'paqueteria', label: 'Paquetería nacional' }
-] as const;
-
-export type DeliveryMethod = (typeof DELIVERY_METHODS)[number]['value'];
-
-export function deliveryLabel(method: DeliveryMethod): string {
-	return DELIVERY_METHODS.find((option) => option.value === method)?.label ?? method;
-}
 
 export const MAX_ITEMS = 30;
 export const MAX_QUANTITY = 99;
@@ -82,7 +71,9 @@ export type Checkout = Contact & { items: CheckoutItem[] };
 const contactSchema = z.object({
 	nombre: text(80),
 	whatsapp: z.string().max(30),
-	metodoEntrega: z.enum(['recoger', 'domicilio', 'paqueteria']),
+	metodoEntrega: z.enum(
+		DELIVERY_METHODS.map((method) => method.value) as [DeliveryMethod, ...DeliveryMethod[]]
+	),
 	direccion: z.unknown().optional(),
 	notas: text(500, { multiline: true }).default('')
 });
@@ -133,3 +124,5 @@ export function parseCheckout(input: unknown): FormResult<Checkout> {
 
 	return { ok: true, value: { ...contact.value, items: items.data } };
 }
+
+export { DELIVERY_METHODS, deliveryLabel, type DeliveryMethod } from './delivery.js';

@@ -108,8 +108,11 @@ export function uploadAuthParams() {
 }
 
 /** Downloads a stored image (private ones too) into the server; never sent to the browser as is. */
-export async function downloadImage(path: string): Promise<Buffer> {
-	const response = await fetch(signedImageUrl(path));
+export async function downloadImage(
+	path: string,
+	transformation: Transformation[] = []
+): Promise<Buffer> {
+	const response = await fetch(signedImageUrl(path, transformation));
 	if (!response.ok) throw new Error(`ImageKit download failed (${response.status}) for ${path}`);
 	return Buffer.from(await response.arrayBuffer());
 }

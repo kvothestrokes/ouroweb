@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	aggregateGarmentUnits,
 	customRequestFromForm,
 	customRequestTypeFromForm,
 	parseSizeBreakdown
@@ -151,10 +152,61 @@ describe('parseSizeBreakdown', () => {
 		]);
 	});
 
+	it('parses color field in items when present', () => {
+		expect(
+			parseSizeBreakdown(
+				JSON.stringify([
+					{ talla: 'CH', cantidad: 1, color: 'Negro' },
+					{ talla: 'M', cantidad: 2, color: 'Blanco' }
+				])
+			)
+		).toEqual([
+			{ talla: 'CH', cantidad: 1, color: 'Negro' },
+			{ talla: 'M', cantidad: 2, color: 'Blanco' }
+		]);
+	});
+
 	it('handles empty, null, or malformed values gracefully', () => {
 		expect(parseSizeBreakdown('')).toEqual([]);
 		expect(parseSizeBreakdown(null)).toEqual([]);
 		expect(parseSizeBreakdown('invalid-json')).toEqual([]);
 		expect(parseSizeBreakdown({})).toEqual([]);
+	});
+});
+
+describe('aggregateGarmentUnits', () => {
+	it('aggregates multiple units grouping by matching size and color', () => {
+		const units = [
+			{ id: '1', talla: 'M', color: 'Negro' },
+			{ id: '2', talla: 'G', color: 'Blanco' },
+			{ id: '3', talla: 'M', color: 'Negro' },
+			{ id: '4', talla: 'CH', color: 'Negro' }
+		];
+		const result = aggregateGarmentUnits(units);
+		expect(result.cantidad).toBe(4);
+		expect(result.color).toBe('Negro, Blanco');
+		expect(result.desglose_tallas).toEqual([
+			{ talla: 'M', cantidad: 2, color: 'Negro' },
+			{ talla: 'G', cantidad: 1, color: 'Blanco' },
+			{ talla: 'CH', cantidad: 1, color: 'Negro' }
+		]);
+	});
+
+	it('handles a single unit', () => {
+		const result = aggregateGarmentUnits([{ id: '1', talla: 'M', color: 'Negro' }]);
+		expect(result).toEqual({
+			cantidad: 1,
+			color: 'Negro',
+			desglose_tallas: [{ talla: 'M', cantidad: 1, color: 'Negro' }]
+		});
+	});
+
+	it('handles empty units gracefully', () => {
+		const result = aggregateGarmentUnits([]);
+		expect(result).toEqual({
+			cantidad: 1,
+			color: '',
+			desglose_tallas: []
+		});
 	});
 });

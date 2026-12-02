@@ -24,9 +24,9 @@
 	import ExternalLink from '#lib/components/store/ExternalLink.svelte';
 	import ProtectedImage from '#lib/components/store/ProtectedImage.svelte';
 	import Seo from '#lib/components/store/Seo.svelte';
-	import { classifyLeadTime, simulateVolumePricing } from '#lib/domain/b2b.js';
-	import { DELIVERY_METHODS, type DeliveryMethod } from '#lib/domain/checkout.js';
-	import { MAX_REFERENCE_IMAGES } from '#lib/domain/custom-request.js';
+	import { classifyLeadTime, simulateVolumePricing } from '#lib/domain/b2b-pricing.js';
+	import { DELIVERY_METHODS, type DeliveryMethod } from '#lib/domain/delivery.js';
+	import { MAX_REFERENCE_IMAGES } from '#lib/domain/custom-request-rules.js';
 	import { formatMoney } from '#lib/domain/money.js';
 	import { whatsappLink } from '#lib/domain/whatsapp.js';
 	import { cn } from '#lib/utils.js';
@@ -934,7 +934,7 @@
 	<section class="dark bg-background py-14 text-foreground md:py-20">
 		<div class="mx-auto max-w-7xl px-4 md:px-6">
 			{#if data.portfolio.length > 0}
-				<div id="portafolio" class="scroll-mt-28 pb-14">
+				<div id="portafolio" class="scroll-mt-28 pb-14 below-fold">
 					<div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
 						<div>
 							<p class="text-xs font-semibold tracking-[0.2em] text-gold uppercase">
@@ -987,7 +987,10 @@
 
 			<div
 				id="garantias"
-				class={cn('scroll-mt-28', data.portfolio.length > 0 ? 'border-t border-border pt-14' : '')}
+				class={cn(
+					'scroll-mt-28 below-fold',
+					data.portfolio.length > 0 ? 'border-t border-border pt-14' : ''
+				)}
 			>
 				<div class="max-w-2xl">
 					<p class="text-xs font-semibold tracking-[0.2em] text-gold uppercase">
@@ -1024,7 +1027,10 @@
 
 	<!-- 4. Volume Savings Simulator (Price Anchoring) -->
 	{#if activeLine && simulation}
-		<section id="simulador" class="scroll-mt-28 border-b border-border bg-surface py-14 md:py-20">
+		<section
+			id="simulador"
+			class="scroll-mt-28 border-b border-border bg-surface py-14 below-fold md:py-20"
+		>
 			<div class="mx-auto max-w-7xl px-4 md:px-6">
 				<div
 					class="grid items-center gap-8 rounded-2xl border border-border bg-card p-6 md:p-8 lg:grid-cols-[1.1fr_0.9fr] lg:p-10"
@@ -1217,7 +1223,7 @@
 	<!-- 5. Corporate Packages & Solutions (PENULTIMATE SECTION) -->
 	<section
 		id="soluciones"
-		class="mx-auto max-w-7xl scroll-mt-28 border-b border-border px-4 py-14 md:px-6 md:py-20"
+		class="mx-auto max-w-7xl scroll-mt-28 border-b border-border px-4 py-14 below-fold md:px-6 md:py-20"
 	>
 		<div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
 			<div>
@@ -1324,7 +1330,10 @@
 	</section>
 
 	<!-- 6. Structured B2B Quote Form + Process & FAQs (FINAL SECTION) -->
-	<section id="cotizador" class="mx-auto max-w-7xl scroll-mt-28 px-4 py-14 md:px-6 md:py-20">
+	<section
+		id="cotizador"
+		class="mx-auto max-w-7xl scroll-mt-28 px-4 py-14 below-fold md:px-6 md:py-20"
+	>
 		<div class="grid items-start gap-12 lg:grid-cols-[1.2fr_0.8fr]">
 			<div class="rounded-2xl border border-border bg-card p-6 shadow-sm md:p-8">
 				<div

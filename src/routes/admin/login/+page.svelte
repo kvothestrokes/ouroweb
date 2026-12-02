@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { LoaderCircle } from '@lucide/svelte';
+	import { logo72, logo144 } from '#lib/assets/brand.js';
 	import FormMessage from '#lib/components/admin/FormMessage.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -19,7 +20,14 @@
 <main class="flex min-h-dvh items-center justify-center bg-background px-4 py-12">
 	<div class="w-full max-w-sm rounded-xl border border-border bg-card p-6 sm:p-8">
 		<div class="mb-8 flex flex-col items-center gap-3 text-center">
-			<img src="/brand/ourologo.webp" alt="" width="64" height="64" class="size-16 rounded-full" />
+			<img
+				src={logo144}
+				srcset="{logo72} 1x, {logo144} 2x"
+				alt=""
+				width="64"
+				height="64"
+				class="size-16 rounded-full"
+			/>
 			<h1 class="font-display text-2xl text-gold">Panel Ouroboros</h1>
 			<p class="text-sm text-muted-foreground">Entra con tu cuenta de administrador.</p>
 		</div>

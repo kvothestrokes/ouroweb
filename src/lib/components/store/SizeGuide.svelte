@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Ruler from '@lucide/svelte/icons/ruler';
 	import type { SizeGuide } from '#lib/domain/garment-type.js';
-	import Panel from './Panel.svelte';
+	import { Panel } from '#lib/components/ui/panel/index.js';
 
 	type Props = { guide: SizeGuide; sizes: string[]; garment: string };
 

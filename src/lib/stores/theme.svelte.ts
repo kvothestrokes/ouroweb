@@ -22,6 +22,9 @@ class ThemeStore {
 		document
 			.querySelector('meta[name="theme-color"]')
 			?.setAttribute('content', night ? '#0b0a0d' : '#faf7f2');
+		document
+			.querySelector('meta[name="color-scheme"]')
+			?.setAttribute('content', night ? 'dark' : 'light');
 		try {
 			localStorage.setItem(KEY, theme);
 		} catch {

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Star from '@lucide/svelte/icons/star';
+	import { photoSrcset, photoUrl } from '#lib/domain/store-product.js';
 	import type { StoreReview } from '#lib/server/store.js';
 
 	let { reviews }: { reviews: StoreReview[] } = $props();
@@ -25,15 +26,19 @@
 				<li class="flex gap-4 rounded-xl border border-border bg-surface p-4">
 					{#if review.foto}
 						<img
-							src={review.foto}
+							src={photoUrl(review.foto, 200)}
+							srcset={photoSrcset(review.foto)}
+							sizes="96px"
 							alt="Foto de un cliente"
 							loading="lazy"
+							decoding="async"
 							draggable="false"
 							class="size-24 shrink-0 rounded-lg object-cover image-guard"
 						/>
 					{/if}
 					<div class="flex min-w-0 flex-col gap-1">
-						<p class="flex gap-0.5" aria-label="{review.calificacion} de 5 estrellas">
+						<p class="flex gap-0.5">
+							<span class="sr-only">{review.calificacion} de 5 estrellas</span>
 							{#each [1, 2, 3, 4, 5] as value (value)}
 								<Star
 									size={14}
@@ -46,7 +51,9 @@
 							{/each}
 						</p>
 						{#if review.texto}<p class="text-sm whitespace-pre-line">{review.texto}</p>{/if}
-						<p class="text-xs text-muted-foreground">{date.format(new Date(review.creado))}</p>
+						<p class="text-xs text-muted-foreground">
+							<time datetime={review.creado}>{date.format(new Date(review.creado))}</time>
+						</p>
 					</div>
 				</li>
 			{/each}

@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import EmptyState from '#lib/components/store/EmptyState.svelte';
 	import ReviewList from '#lib/components/store/ReviewList.svelte';
+	import { photoSrcset, photoUrl } from '#lib/domain/store-product.js';
 	import { cn } from '#lib/utils.js';
 	import type { PageProps } from './$types';
 
@@ -66,13 +67,18 @@
 			</div>
 		{/if}
 		<ul class="columns-2 gap-4 sm:columns-3 lg:columns-4">
-			{#each visible as item (item.id)}
+			{#each visible as item, i (item.id)}
 				<li class="mb-4 break-inside-avoid">
 					<figure class="overflow-hidden rounded-xl border border-border bg-surface">
 						<img
-							src={item.src}
+							src={photoUrl(item.src, 400)}
+							srcset={photoSrcset(item.src)}
+							sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+							width={item.ancho ?? undefined}
+							height={item.alto ?? undefined}
 							alt={item.titulo || 'Trabajo de Ouroboros'}
-							loading="lazy"
+							loading={i < 3 ? 'eager' : 'lazy'}
+							decoding="async"
 							draggable="false"
 							class="w-full image-guard"
 						/>
@@ -96,7 +102,7 @@
 	{/if}
 
 	{#if data.reviews.length}
-		<section aria-labelledby="opiniones">
+		<section class="below-fold" aria-labelledby="opiniones">
 			<h2 id="opiniones" class="mb-6 text-2xl">Opiniones</h2>
 			<ReviewList reviews={data.reviews} />
 		</section>

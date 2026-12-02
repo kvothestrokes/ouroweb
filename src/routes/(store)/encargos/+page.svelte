@@ -2,57 +2,52 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
+	import Coffee from '@lucide/svelte/icons/coffee';
 	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
-	import Palette from '@lucide/svelte/icons/palette';
 	import Shirt from '@lucide/svelte/icons/shirt';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
-	import Trophy from '@lucide/svelte/icons/trophy';
+	import Watch from '@lucide/svelte/icons/watch';
 	import X from '@lucide/svelte/icons/x';
 	import ExternalLink from '#lib/components/store/ExternalLink.svelte';
+	import GarmentUnitPicker from '#lib/components/store/GarmentUnitPicker.svelte';
 	import Seo from '#lib/components/store/Seo.svelte';
-	import SizeBreakdownPicker from '#lib/components/store/SizeBreakdownPicker.svelte';
-	import { DatePicker } from '#lib/components/ui/date-picker/index.js';
 	import { downscaleImage } from '#lib/client/downscale-image.js';
-	import { DELIVERY_METHODS, type DeliveryMethod } from '#lib/domain/checkout.js';
-	import { MAX_REFERENCE_IMAGES, type SizeBreakdownItem } from '#lib/domain/custom-request.js';
+	import { DELIVERY_METHODS, type DeliveryMethod } from '#lib/domain/delivery.js';
+	import {
+		aggregateGarmentUnits,
+		MAX_REFERENCE_IMAGES,
+		type GarmentUnit
+	} from '#lib/domain/custom-request-rules.js';
 	import { formatMoney } from '#lib/domain/money.js';
 	import { cn } from '#lib/utils.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
-	// Archetype: textil (prendas), rigido (artículos / técnicas), otro (libre)
-	let archetype = $state<'textil' | 'rigido' | 'otro'>('textil');
+	// Top product selection: 'playera' | 'sudadera' | 'taza' | 'pulseras' | 'otro'
+	type ProductKey = 'playera' | 'sudadera' | 'taza' | 'pulseras' | 'otro';
+	let selectedProduct = $state<ProductKey>('playera');
 
-	// Textil state
-	let selectedGarmentId = $state('');
-	const activeGarment = $derived(
-		data.garmentOptions.find((g) => g.id === selectedGarmentId) ?? data.garmentOptions[0]
-	);
-
-	let selectedColor = $state('');
-	let breakdown = $state<SizeBreakdownItem[]>([]);
-
-	$effect(() => {
-		if (!selectedGarmentId && data.garmentOptions.length > 0) {
-			selectedGarmentId = data.garmentOptions[0].id;
+	// Active garment for sizing / colors when clothing
+	const activeGarment = $derived.by(() => {
+		if (selectedProduct === 'sudadera') {
+			const found = data.garmentOptions.find((g) => g.nombre.toLowerCase().includes('sudadera'));
+			return found ?? data.garmentOptions[1] ?? data.garmentOptions[0];
 		}
-		if (activeGarment && activeGarment.colores.length > 0 && !selectedColor) {
-			selectedColor = activeGarment.colores[0].nombre;
-		}
-		if (activeGarment && activeGarment.tallas.length > 0 && breakdown.length === 0) {
-			breakdown = [{ talla: activeGarment.tallas[1] ?? activeGarment.tallas[0], cantidad: 1 }];
-		}
+		const found = data.garmentOptions.find((g) => g.nombre.toLowerCase().includes('playera'));
+		return found ?? data.garmentOptions[0];
 	});
 
-	// Rigido / Otros state
+	const isRopa = $derived(selectedProduct === 'playera' || selectedProduct === 'sudadera');
+
+	// Individual garment units state (for clothing)
+	let garmentUnits = $state<GarmentUnit[]>([
+		{ id: crypto.randomUUID(), talla: 'M', color: 'Negro' }
+	]);
+
+	// Non-textile / custom product state
 	let tipoId = $state('');
-	$effect(() => {
-		if (!tipoId && data.types.length > 0) {
-			tipoId = data.types[0].id;
-		}
-	});
 	let customColor = $state('');
 	let otroProductoNombre = $state('');
 	let cantidadSimple = $state(1);
@@ -79,6 +74,35 @@
 		new Date()
 	);
 
+	/** Suma días a una fecha ISO `YYYY-MM-DD` usando mediodía UTC (sin saltos de zona). */
+	function addDays(iso: string, days: number): string {
+		const date = new Date(`${iso}T12:00:00Z`);
+		date.setUTCDate(date.getUTCDate() + days);
+		return date.toISOString().slice(0, 10);
+	}
+
+	/** Aviso de tiempo de producción según la fecha elegida (igual que el antiguo picker). */
+	const fechaAviso = $derived.by(() => {
+		if (!fechaDeseada) return null;
+		const days = Math.round(
+			(Date.parse(`${fechaDeseada}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000
+		);
+		if (!Number.isFinite(days) || days < 0) return null;
+		if (days <= 2) {
+			return {
+				tone: 'text-warning',
+				text: '⚠️ Muy poco tiempo: sujeto a disponibilidad inmediata en taller.'
+			};
+		}
+		if (days <= 5) {
+			return {
+				tone: 'text-foreground',
+				text: '✨ Tiempo estándar de preparación y personalización.'
+			};
+		}
+		return { tone: 'text-success', text: '✅ Excelente margen para producción y detalles finos.' };
+	});
+
 	const DRAFT_KEY = 'ouroboros:encargo_draft';
 
 	// Restore draft on mount
@@ -88,10 +112,31 @@
 				const saved = localStorage.getItem(DRAFT_KEY);
 				if (saved) {
 					const p = JSON.parse(saved);
-					if (p.archetype) archetype = p.archetype;
-					if (p.selectedGarmentId) selectedGarmentId = p.selectedGarmentId;
-					if (p.selectedColor) selectedColor = p.selectedColor;
-					if (Array.isArray(p.breakdown) && p.breakdown.length > 0) breakdown = p.breakdown;
+					if (p.selectedProduct) {
+						selectedProduct = p.selectedProduct;
+					} else if (p.archetype) {
+						// Backward compatibility with previous draft version
+						if (p.archetype === 'textil') selectedProduct = 'playera';
+						else if (p.archetype === 'rigido') selectedProduct = 'taza';
+						else selectedProduct = 'otro';
+					}
+					if (Array.isArray(p.garmentUnits) && p.garmentUnits.length > 0) {
+						garmentUnits = p.garmentUnits;
+					} else if (Array.isArray(p.breakdown) && p.breakdown.length > 0) {
+						// Reconstruct individual units from old breakdown
+						const reconstructed: GarmentUnit[] = [];
+						const c = p.selectedColor || 'Negro';
+						for (const item of p.breakdown) {
+							for (let i = 0; i < item.cantidad; i++) {
+								reconstructed.push({
+									id: crypto.randomUUID(),
+									talla: item.talla,
+									color: c
+								});
+							}
+						}
+						if (reconstructed.length > 0) garmentUnits = reconstructed;
+					}
 					if (p.tipoId) tipoId = p.tipoId;
 					if (p.customColor) customColor = p.customColor;
 					if (p.otroProductoNombre) otroProductoNombre = p.otroProductoNombre;
@@ -119,10 +164,8 @@
 		if (typeof window !== 'undefined' && !form?.placed) {
 			try {
 				const draft = {
-					archetype,
-					selectedGarmentId,
-					selectedColor,
-					breakdown,
+					selectedProduct,
+					garmentUnits,
 					tipoId,
 					customColor,
 					otroProductoNombre,
@@ -154,27 +197,38 @@
 	});
 
 	// Computed summary helpers
+	const aggregatedGarments = $derived(aggregateGarmentUnits(garmentUnits));
+
 	const computedTipoProducto = $derived.by(() => {
-		if (archetype === 'textil') return activeGarment?.nombre ?? 'Prenda textil';
-		if (archetype === 'rigido') {
-			const found = data.types.find((t) => t.id === tipoId);
-			return found ? found.nombre : 'Artículo rígido';
-		}
+		if (selectedProduct === 'playera') return 'Playera';
+		if (selectedProduct === 'sudadera') return 'Sudadera';
+		if (selectedProduct === 'taza') return 'Taza';
+		if (selectedProduct === 'pulseras') return 'Pulseras';
 		return otroProductoNombre.trim() || 'Encargo personalizado';
 	});
 
-	const computedColor = $derived(archetype === 'textil' ? selectedColor : customColor.trim());
+	const computedColor = $derived.by(() => {
+		if (isRopa) return aggregatedGarments.color;
+		return customColor.trim();
+	});
 
 	const computedQuantity = $derived.by(() => {
-		if (archetype === 'textil') {
-			const sum = breakdown.reduce((acc, item) => acc + item.cantidad, 0);
-			return sum > 0 ? sum : 1;
-		}
+		if (isRopa) return Math.max(1, garmentUnits.length);
 		return Math.max(1, cantidadSimple);
 	});
 
+	const computedBreakdown = $derived(isRopa ? aggregatedGarments.desglose_tallas : []);
+
 	const computedCustomRequestTypeId = $derived.by(() => {
-		if (archetype === 'rigido') return tipoId || null;
+		if (selectedProduct === 'taza') {
+			return data.types.find((t) => t.nombre.toLowerCase().includes('taza'))?.id ?? null;
+		}
+		if (selectedProduct === 'pulseras') {
+			return data.types.find((t) => t.nombre.toLowerCase().includes('pulsera'))?.id ?? null;
+		}
+		if (selectedProduct === 'otro') {
+			return tipoId || null;
+		}
 		return null;
 	});
 
@@ -288,7 +342,7 @@
 			<input
 				type="hidden"
 				name="desglose_tallas"
-				value={archetype === 'textil' ? JSON.stringify(breakdown) : '[]'}
+				value={isRopa ? JSON.stringify(computedBreakdown) : '[]'}
 			/>
 			<input type="hidden" name="cantidad" value={computedQuantity} />
 
@@ -296,218 +350,309 @@
 			<fieldset
 				class="flex flex-col gap-5 rounded-2xl border border-border bg-card/60 p-5 shadow-sm md:p-6"
 			>
-				<legend class="px-1 font-display text-lg font-bold text-foreground">
-					1. ¿Qué tipo de producto buscas?
-				</legend>
+				<div class="flex flex-col gap-1">
+					<legend class="px-1 font-display text-lg font-bold text-foreground">
+						1. ¿Qué tipo de producto buscas?
+					</legend>
+					<p class="px-1 text-xs text-muted-foreground">
+						Elige entre nuestros productos más vendidos o selecciona otro tipo de encargo.
+					</p>
+				</div>
 
-				<!-- Archetype Switcher -->
-				<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+				<!-- Top Products Selection Cards Grid -->
+				<div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+					<!-- 1. Playera -->
 					<button
 						type="button"
-						onclick={() => (archetype = 'textil')}
+						onclick={() => (selectedProduct = 'playera')}
 						class={cn(
-							'flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all',
-							archetype === 'textil'
-								? 'border-gold bg-gold-fill/10 shadow-sm'
+							'relative flex flex-col items-start gap-2.5 rounded-2xl border p-3.5 text-left transition-all sm:p-4',
+							selectedProduct === 'playera'
+								? 'border-gold bg-gold-fill/10 shadow-sm ring-2 ring-gold/40'
 								: 'border-border bg-surface hover:border-foreground/40'
 						)}
 					>
 						<div
 							class={cn(
-								'grid size-10 shrink-0 place-items-center rounded-lg',
-								archetype === 'textil'
+								'grid size-10 place-items-center rounded-xl transition-colors sm:size-11',
+								selectedProduct === 'playera'
 									? 'bg-gold-fill text-on-gold'
 									: 'bg-surface-raised text-muted-foreground'
 							)}
 						>
-							<Shirt size={20} />
+							<Shirt size={22} />
 						</div>
 						<div>
-							<span class="block text-sm font-semibold text-foreground">Prenda textil</span>
-							<span class="block text-xs text-muted-foreground">Playera, sudadera, etc.</span>
+							<div class="flex items-center gap-1.5">
+								<span class="font-display text-sm font-bold text-foreground">Playera</span>
+								<span
+									class="rounded bg-gold/15 px-1.5 py-0.5 text-[10px] font-bold text-gold uppercase"
+									>Top</span
+								>
+							</div>
+							<span class="mt-0.5 block text-xs text-muted-foreground">100% algodón</span>
 						</div>
 					</button>
 
+					<!-- 2. Sudadera -->
 					<button
 						type="button"
-						onclick={() => (archetype = 'rigido')}
+						onclick={() => (selectedProduct = 'sudadera')}
 						class={cn(
-							'flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all',
-							archetype === 'rigido'
-								? 'border-gold bg-gold-fill/10 shadow-sm'
+							'relative flex flex-col items-start gap-2.5 rounded-2xl border p-3.5 text-left transition-all sm:p-4',
+							selectedProduct === 'sudadera'
+								? 'border-gold bg-gold-fill/10 shadow-sm ring-2 ring-gold/40'
 								: 'border-border bg-surface hover:border-foreground/40'
 						)}
 					>
 						<div
 							class={cn(
-								'grid size-10 shrink-0 place-items-center rounded-lg',
-								archetype === 'rigido'
+								'grid size-10 place-items-center rounded-xl transition-colors sm:size-11',
+								selectedProduct === 'sudadera'
 									? 'bg-gold-fill text-on-gold'
 									: 'bg-surface-raised text-muted-foreground'
 							)}
 						>
-							<Trophy size={20} />
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="22"
+								height="22"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M6 3h12l3 5-3 3v10H6V11L3 8z" />
+								<path d="M9 3v4a3 3 0 0 0 6 0V3" />
+								<path d="M12 7v4" />
+							</svg>
 						</div>
 						<div>
-							<span class="block text-sm font-semibold text-foreground">Artículo / Técnica</span>
-							<span class="block text-xs text-muted-foreground">Termos, grabado, tazas...</span>
+							<div class="flex items-center gap-1.5">
+								<span class="font-display text-sm font-bold text-foreground">Sudadera</span>
+								<span
+									class="rounded bg-gold/15 px-1.5 py-0.5 text-[10px] font-bold text-gold uppercase"
+									>Top</span
+								>
+							</div>
+							<span class="mt-0.5 block text-xs text-muted-foreground">Hoodie con gorro</span>
 						</div>
 					</button>
 
+					<!-- 3. Taza -->
 					<button
 						type="button"
-						onclick={() => (archetype = 'otro')}
+						onclick={() => (selectedProduct = 'taza')}
 						class={cn(
-							'flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all',
-							archetype === 'otro'
-								? 'border-gold bg-gold-fill/10 shadow-sm'
+							'relative flex flex-col items-start gap-2.5 rounded-2xl border p-3.5 text-left transition-all sm:p-4',
+							selectedProduct === 'taza'
+								? 'border-gold bg-gold-fill/10 shadow-sm ring-2 ring-gold/40'
 								: 'border-border bg-surface hover:border-foreground/40'
 						)}
 					>
 						<div
 							class={cn(
-								'grid size-10 shrink-0 place-items-center rounded-lg',
-								archetype === 'otro'
+								'grid size-10 place-items-center rounded-xl transition-colors sm:size-11',
+								selectedProduct === 'taza'
 									? 'bg-gold-fill text-on-gold'
 									: 'bg-surface-raised text-muted-foreground'
 							)}
 						>
-							<Palette size={20} />
+							<Coffee size={22} />
 						</div>
 						<div>
-							<span class="block text-sm font-semibold text-foreground">Idea libre</span>
-							<span class="block text-xs text-muted-foreground">Cuéntanos tu proyecto</span>
+							<div class="flex items-center gap-1.5">
+								<span class="font-display text-sm font-bold text-foreground">Taza</span>
+								<span
+									class="rounded bg-gold/15 px-1.5 py-0.5 text-[10px] font-bold text-gold uppercase"
+									>Top</span
+								>
+							</div>
+							<span class="mt-0.5 block text-xs text-muted-foreground">Cerámica / mágica</span>
+						</div>
+					</button>
+
+					<!-- 4. Pulseras -->
+					<button
+						type="button"
+						onclick={() => (selectedProduct = 'pulseras')}
+						class={cn(
+							'relative flex flex-col items-start gap-2.5 rounded-2xl border p-3.5 text-left transition-all sm:p-4',
+							selectedProduct === 'pulseras'
+								? 'border-gold bg-gold-fill/10 shadow-sm ring-2 ring-gold/40'
+								: 'border-border bg-surface hover:border-foreground/40'
+						)}
+					>
+						<div
+							class={cn(
+								'grid size-10 place-items-center rounded-xl transition-colors sm:size-11',
+								selectedProduct === 'pulseras'
+									? 'bg-gold-fill text-on-gold'
+									: 'bg-surface-raised text-muted-foreground'
+							)}
+						>
+							<Watch size={22} />
+						</div>
+						<div>
+							<div class="flex items-center gap-1.5">
+								<span class="font-display text-sm font-bold text-foreground">Pulseras</span>
+								<span
+									class="rounded bg-gold/15 px-1.5 py-0.5 text-[10px] font-bold text-gold uppercase"
+									>Top</span
+								>
+							</div>
+							<span class="mt-0.5 block text-xs text-muted-foreground">Bordadas / tela</span>
+						</div>
+					</button>
+
+					<!-- 5. Otro producto -->
+					<button
+						type="button"
+						onclick={() => (selectedProduct = 'otro')}
+						class={cn(
+							'relative col-span-2 flex flex-col items-start gap-2.5 rounded-2xl border p-3.5 text-left transition-all sm:col-span-1 sm:p-4',
+							selectedProduct === 'otro'
+								? 'border-gold bg-gold-fill/10 shadow-sm ring-2 ring-gold/40'
+								: 'border-border bg-surface hover:border-foreground/40'
+						)}
+					>
+						<div
+							class={cn(
+								'grid size-10 place-items-center rounded-xl transition-colors sm:size-11',
+								selectedProduct === 'otro'
+									? 'bg-gold-fill text-on-gold'
+									: 'bg-surface-raised text-muted-foreground'
+							)}
+						>
+							<Sparkles size={22} />
+						</div>
+						<div>
+							<span class="block font-display text-sm font-bold text-foreground">Otro producto</span
+							>
+							<span class="mt-0.5 block text-xs text-muted-foreground"
+								>Termos, gorras, stickers</span
+							>
 						</div>
 					</button>
 				</div>
 
-				<!-- Textil Details -->
-				{#if archetype === 'textil'}
-					<div class="flex flex-col gap-4 border-t border-border/60 pt-4">
-						<!-- Garment Base Picker -->
-						{#if data.garmentOptions.length > 1}
-							<div class="flex flex-col gap-2">
-								<span class="text-sm font-semibold text-foreground">Modelo de prenda</span>
-								<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-									{#each data.garmentOptions as option (option.id)}
-										<button
-											type="button"
-											onclick={() => {
-												selectedGarmentId = option.id;
-												if (option.colores.length > 0) selectedColor = option.colores[0].nombre;
-												if (option.tallas.length > 0) {
-													breakdown = [
-														{ talla: option.tallas[1] ?? option.tallas[0], cantidad: 1 }
-													];
-												}
-											}}
-											class={cn(
-												'rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition-all',
-												selectedGarmentId === option.id
-													? 'border-gold bg-gold-fill/10 font-semibold text-foreground shadow-sm'
-													: 'border-border bg-surface text-muted-foreground hover:border-foreground/40'
-											)}
-										>
-											{option.nombre}
-										</button>
-									{/each}
-								</div>
-							</div>
-						{/if}
-
-						<!-- Color Swatches -->
-						{#if activeGarment && activeGarment.colores.length > 0}
-							<div class="flex flex-col gap-2">
-								<div class="flex items-center justify-between">
-									<span class="text-sm font-semibold text-foreground">Color de la prenda</span>
-									<span class="text-xs text-muted-foreground"
-										>Seleccionado: <strong class="text-foreground">{selectedColor}</strong></span
-									>
-								</div>
-								<div class="flex flex-wrap items-center gap-2.5">
-									{#each activeGarment.colores as colorItem (colorItem.nombre)}
-										<button
-											type="button"
-											onclick={() => (selectedColor = colorItem.nombre)}
-											class={cn(
-												'group flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-all',
-												selectedColor === colorItem.nombre
-													? 'border-gold bg-surface shadow-sm ring-2 ring-gold/40'
-													: 'border-border bg-surface hover:border-foreground/40'
-											)}
-											aria-label="Color {colorItem.nombre}"
-										>
-											<span
-												class="size-4 shrink-0 rounded-full border border-black/20 shadow-xs"
-												style:background-color={colorItem.hex}
-											></span>
-											<span class="text-foreground">{colorItem.nombre}</span>
-										</button>
-									{/each}
-								</div>
-							</div>
-						{/if}
-
-						<!-- Size Breakdown Matrix -->
-						{#if activeGarment && activeGarment.tallas.length > 0}
-							<SizeBreakdownPicker tallas={activeGarment.tallas} bind:breakdown />
-						{/if}
+				<!-- Configuration Details depending on selection -->
+				{#if isRopa}
+					<!-- ROPA: GarmentUnitPicker (Playera or Sudadera) -->
+					<div class="border-t border-border/60 pt-4">
+						<GarmentUnitPicker
+							tallas={activeGarment?.tallas}
+							colores={activeGarment?.colores}
+							bind:units={garmentUnits}
+						/>
 					</div>
-				{:else if archetype === 'rigido'}
-					<!-- Rigido Details -->
+				{:else if selectedProduct === 'taza'}
+					<!-- TAZA -->
 					<div class="flex flex-col gap-4 border-t border-border/60 pt-4">
-						{#if data.types.length}
-							<div class="flex flex-col gap-2">
-								<span class="text-sm font-semibold text-foreground">Técnica o artículo</span>
-								<div class="grid gap-2.5 sm:grid-cols-2">
-									{#each data.types as type (type.id)}
-										<button
-											type="button"
-											onclick={() => (tipoId = type.id)}
-											class={cn(
-												'flex items-center justify-between rounded-xl border p-3 text-left transition-all',
-												tipoId === type.id
-													? 'border-gold bg-gold-fill/10 shadow-sm'
-													: 'border-border bg-surface hover:border-foreground/40'
-											)}
-										>
-											<span class="text-sm font-medium text-foreground">{type.nombre}</span>
-											<span class="text-xs text-muted-foreground">
-												{type.precio_desde !== null
-													? `Desde ${formatMoney(type.precio_desde)}`
-													: 'Por cotizar'}
-											</span>
-										</button>
-									{/each}
-								</div>
-							</div>
-						{/if}
-
 						<div class="grid gap-4 sm:grid-cols-2">
 							<label class={label}>
-								Color del artículo (opcional)
-								<input
-									bind:value={customColor}
-									placeholder="Ej. Negro mate, Plateado, Blanco..."
-									class={field}
-								/>
-							</label>
-
-							<label class={label}>
-								Cantidad de piezas
+								Cantidad de tazas
 								<input type="number" min="1" max="999" bind:value={cantidadSimple} class={field} />
 							</label>
+
+							<div class="flex flex-col gap-1.5">
+								<label class={label}>
+									Color o acabado (opcional)
+									<input
+										bind:value={customColor}
+										placeholder="Ej. Blanca clásica, Negro mate, Mágica…"
+										class={field}
+									/>
+								</label>
+								<div class="flex flex-wrap gap-1.5 pt-1">
+									{#each ['Blanca clásica', 'Negro mate', 'Mágica', 'Peltre vintage'] as preset (preset)}
+										<button
+											type="button"
+											onclick={() => (customColor = preset)}
+											class="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-gold hover:text-foreground"
+										>
+											{preset}
+										</button>
+									{/each}
+								</div>
+							</div>
+						</div>
+					</div>
+				{:else if selectedProduct === 'pulseras'}
+					<!-- PULSERAS -->
+					<div class="flex flex-col gap-4 border-t border-border/60 pt-4">
+						<div class="grid gap-4 sm:grid-cols-2">
+							<label class={label}>
+								Cantidad de piezas
+								<input type="number" min="1" max="9999" bind:value={cantidadSimple} class={field} />
+							</label>
+
+							<div class="flex flex-col gap-1.5">
+								<label class={label}>
+									Color o estilo de diseño (opcional)
+									<input
+										bind:value={customColor}
+										placeholder="Ej. Negras con letras doradas, Multicolor…"
+										class={field}
+									/>
+								</label>
+								<div class="flex flex-wrap gap-1.5 pt-1">
+									{#each ['Negro con dorado', 'Bordada multicolor', 'Plata y negro', 'Neón'] as preset (preset)}
+										<button
+											type="button"
+											onclick={() => (customColor = preset)}
+											class="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-gold hover:text-foreground"
+										>
+											{preset}
+										</button>
+									{/each}
+								</div>
+							</div>
 						</div>
 					</div>
 				{:else}
-					<!-- Otro Details -->
+					<!-- OTRO PRODUCTO / IDEA LIBRE -->
 					<div class="flex flex-col gap-4 border-t border-border/60 pt-4">
+						{#if data.types.length > 0}
+							<div class="flex flex-col gap-2">
+								<span class="text-xs font-semibold text-muted-foreground"
+									>Técnicas y artículos sugeridos</span
+								>
+								<div class="grid gap-2 sm:grid-cols-2">
+									{#each data.types as type (type.id)}
+										<button
+											type="button"
+											onclick={() => {
+												tipoId = type.id;
+												otroProductoNombre = type.nombre;
+											}}
+											class={cn(
+												'flex items-center justify-between rounded-xl border p-2.5 text-left text-xs transition-all',
+												tipoId === type.id
+													? 'border-gold bg-gold-fill/10 font-semibold text-foreground shadow-xs'
+													: 'border-border bg-surface text-muted-foreground hover:border-foreground/40'
+											)}
+										>
+											<span>{type.nombre}</span>
+											<span
+												>{type.precio_desde != null
+													? `Desde ${formatMoney(type.precio_desde)}`
+													: 'Por cotizar'}</span
+											>
+										</button>
+									{/each}
+								</div>
+							</div>
+						{/if}
+
 						<div class="grid gap-4 sm:grid-cols-2">
 							<label class={label}>
 								¿Qué producto tienes en mente?
 								<input
 									bind:value={otroProductoNombre}
-									placeholder="Ej. Gorras con parche, Stickers holográficos..."
+									placeholder="Ej. Gorras con parche, Termos con grabado láser, Stickers…"
 									class={field}
 								/>
 							</label>
@@ -517,6 +662,15 @@
 								<input type="number" min="1" max="999" bind:value={cantidadSimple} class={field} />
 							</label>
 						</div>
+
+						<label class={label}>
+							Color o detalles del artículo (opcional)
+							<input
+								bind:value={customColor}
+								placeholder="Ej. Negro mate, Acero inoxidable, Holográfico…"
+								class={field}
+							/>
+						</label>
 					</div>
 				{/if}
 			</fieldset>
@@ -600,17 +754,58 @@
 					3. Fecha de entrega y contacto
 				</legend>
 
-				<!-- Date Picker Elegante -->
-				<div class="flex flex-col gap-1.5">
-					<span class="text-sm font-semibold text-foreground"
-						>¿Para cuándo lo necesitas? (opcional)</span
+				<!-- Fecha estimada: input nativo (selector del sistema en móvil) + presets -->
+				<div class="flex flex-col gap-2">
+					<label for="fecha_deseada" class="text-sm font-semibold text-foreground"
+						>¿Para cuándo lo necesitas? (opcional)</label
 					>
-					<DatePicker
+					<input
+						id="fecha_deseada"
 						name="fecha_deseada"
-						bind:value={fechaDeseada}
+						type="date"
 						min={today}
-						placeholder="Elige una fecha estimada o elige un preset..."
+						bind:value={fechaDeseada}
+						class={field}
 					/>
+					<div class="flex flex-wrap gap-1.5">
+						<button
+							type="button"
+							onclick={() => (fechaDeseada = addDays(today, 4))}
+							class="rounded-full border border-border bg-surface-raised px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-gold hover:text-gold"
+						>
+							⚡ Estándar (4 días)
+						</button>
+						<button
+							type="button"
+							onclick={() => (fechaDeseada = addDays(today, 7))}
+							class="rounded-full border border-border bg-surface-raised px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-gold hover:text-gold"
+						>
+							📅 En 1 semana
+						</button>
+						<button
+							type="button"
+							onclick={() => (fechaDeseada = addDays(today, 14))}
+							class="rounded-full border border-border bg-surface-raised px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-gold hover:text-gold"
+						>
+							🕒 En 2 semanas
+						</button>
+						{#if fechaDeseada}
+							<button
+								type="button"
+								onclick={() => (fechaDeseada = '')}
+								class="rounded-full border border-danger/30 px-2 py-1 text-xs text-danger transition-colors hover:bg-danger/10"
+							>
+								Quitar fecha
+							</button>
+						{/if}
+					</div>
+					{#if fechaAviso}
+						<p class="text-xs {fechaAviso.tone}">{fechaAviso.text}</p>
+					{:else}
+						<p class="text-xs text-muted-foreground">
+							El taller requiere un mínimo de 3 a 5 días hábiles.
+						</p>
+					{/if}
 				</div>
 
 				<!-- Contact Data -->
@@ -767,10 +962,12 @@
 						{/if}
 					</p>
 
-					{#if archetype === 'textil' && breakdown.length > 0}
+					{#if isRopa && computedBreakdown.length > 0}
 						<p class="text-xs text-muted-foreground">
-							Tallas: <strong class="text-foreground"
-								>{breakdown.map((b) => `${b.cantidad}x ${b.talla}`).join(', ')}</strong
+							Prendas: <strong class="text-foreground"
+								>{computedBreakdown
+									.map((b) => `${b.cantidad}x ${b.talla}${b.color ? ` (${b.color})` : ''}`)
+									.join(', ')}</strong
 							>
 						</p>
 					{/if}

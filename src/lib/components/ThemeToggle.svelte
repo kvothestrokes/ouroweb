@@ -21,9 +21,8 @@
 		className
 	)}
 >
-	{#if night}
-		<Sun size={20} stroke-width={1.75} class="text-gold" />
-	{:else}
-		<Moon size={20} stroke-width={1.75} />
-	{/if}
+	<!-- Both icons are rendered and CSS picks one, so the correct glyph shows from the first
+	     paint (before hydration) with no theme flash. The label follows the store. -->
+	<Moon size={20} stroke-width={1.75} class="dark:hidden" />
+	<Sun size={20} stroke-width={1.75} class="hidden text-gold dark:block" />
 </button>

@@ -197,7 +197,7 @@ export function productImages(product: StoreProduct): ProductImage[] {
 }
 
 /** Widths served by `/img/*` (must match `STORE_IMAGE_WIDTHS` on the server). */
-export const IMAGE_WIDTHS = [400, 800, 1000] as const;
+export const IMAGE_WIDTHS = [200, 400, 800, 1000] as const;
 
 export function imageUrl(image: ProductImage, width: (typeof IMAGE_WIDTHS)[number]): string {
 	return `${image.src}?w=${width}&v=${image.version}`;
@@ -205,6 +205,18 @@ export function imageUrl(image: ProductImage, width: (typeof IMAGE_WIDTHS)[numbe
 
 export function imageSrcset(image: ProductImage): string {
 	return IMAGE_WIDTHS.map((width) => `${imageUrl(image, width)} ${width}w`).join(', ');
+}
+
+/** Widths for review/gallery photos (also served by `/img/r` and `/img/g`). */
+export const PHOTO_WIDTHS = [200, 400, 800] as const;
+
+/** Adds a `w` query parameter to an already signed/versioned `/img/*` URL. */
+export function photoUrl(src: string, width: (typeof PHOTO_WIDTHS)[number]): string {
+	return `${src}${src.includes('?') ? '&' : '?'}w=${width}`;
+}
+
+export function photoSrcset(src: string): string {
+	return PHOTO_WIDTHS.map((width) => `${photoUrl(src, width)} ${width}w`).join(', ');
 }
 
 export type StoreCategory = Omit<CategoryRow, 'imagen_hero'> & {

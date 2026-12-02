@@ -24,7 +24,7 @@
 
 	{#if visible.length}
 		<ul class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:gap-6 lg:grid-cols-4">
-			{#each visible as collection (collection.id)}
+			{#each visible as collection, i (collection.id)}
 				{@const cover = collection.cover ? productImages(collection.cover)[0] : null}
 				<li>
 					<a
@@ -36,6 +36,7 @@
 								<ProtectedImage
 									image={cover}
 									alt=""
+									eager={i < 2}
 									sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
 									class="aspect-square transition-transform duration-500 group-hover:scale-[1.03]"
 								/>

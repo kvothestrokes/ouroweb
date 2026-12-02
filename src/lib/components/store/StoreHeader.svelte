@@ -8,11 +8,12 @@
 	import Search from '@lucide/svelte/icons/search';
 	import ShoppingBag from '@lucide/svelte/icons/shopping-bag';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import { logo72, logo144 } from '#lib/assets/brand.js';
 	import { cart } from '#lib/stores/cart.svelte.js';
 	import { favorites } from '#lib/stores/favorites.svelte.js';
 	import { cn } from '#lib/utils.js';
 	import ThemeToggle from '../ThemeToggle.svelte';
-	import Panel from './Panel.svelte';
+	import { Panel } from '#lib/components/ui/panel/index.js';
 	import type { StoreCategoryTree } from '#lib/domain/store-product.js';
 
 	type Props = { categories: StoreCategoryTree };
@@ -71,7 +72,8 @@
 			aria-label="Ouroboros, inicio"
 		>
 			<img
-				src="/brand/ourologo.webp"
+				src={logo72}
+				srcset="{logo72} 1x, {logo144} 2x"
 				alt=""
 				width="36"
 				height="36"
@@ -133,22 +135,24 @@
 		</nav>
 
 		<div class="ml-auto flex items-center gap-1">
-			<form action="/buscar" method="GET" role="search" class="relative hidden 2xl:block">
-				<label for="header-search" class="sr-only">Buscar productos</label>
-				<Search
-					size={16}
-					stroke-width={1.75}
-					class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-				/>
-				<input
-					id="header-search"
-					name="q"
-					type="search"
-					placeholder="Buscar"
-					value={page.url.pathname === '/buscar' ? (page.url.searchParams.get('q') ?? '') : ''}
-					class="h-11 w-56 rounded-full border border-transparent bg-surface-raised pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:border-purple-light"
-				/>
-			</form>
+			<search class="relative hidden 2xl:block">
+				<form action="/buscar" method="GET" class="relative">
+					<label for="header-search" class="sr-only">Buscar productos</label>
+					<Search
+						size={16}
+						stroke-width={1.75}
+						class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+					/>
+					<input
+						id="header-search"
+						name="q"
+						type="search"
+						placeholder="Buscar"
+						value={page.url.pathname === '/buscar' ? (page.url.searchParams.get('q') ?? '') : ''}
+						class="h-11 w-56 rounded-full border border-transparent bg-surface-raised pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:border-purple-light"
+					/>
+				</form>
+			</search>
 			<a
 				href={resolve('/(store)/buscar')}
 				class={cn(iconButton, '2xl:hidden')}

@@ -48,7 +48,7 @@ Objective: Streamline and accelerate the admin order management workflow (`/admi
 | T2  | S1         | inline | done   | Update `/admin/pedidos/nuevo`: auto-default `anticipo_requerido` to 50% reactively, auto-fill encargo price from type reference, integrate `PAYMENT_METHODS` dropdown, and auto-infer initial payment. |
 | T3  | S1, S4     | inline | done   | Update `/admin/pedidos/[id]` (Cotización): ensure base price is clear/modifiable, auto-fill `anticipo_requerido` to 50% by default if unset, and preserve manual edits.                                |
 | T4  | S2, S3, S4 | inline | done   | Update `/admin/pedidos/[id]` (Pagos): reactive auto-type selection based on `monto`, replace method input with `PAYMENT_METHODS` dropdown, and make date automatic by default.                         |
-| T5  | S1–S4      | inline | done   | Verification: Vitest suite green (41/41 files, 246/246 tests), `svelte-check` 0 errors / 0 warnings, ESLint/Prettier clean.                                                                          |
+| T5  | S1–S4      | inline | done   | Verification: Vitest suite green (41/41 files, 246/246 tests), `svelte-check` 0 errors / 0 warnings, ESLint/Prettier clean.                                                                            |
 
 ## Log
 

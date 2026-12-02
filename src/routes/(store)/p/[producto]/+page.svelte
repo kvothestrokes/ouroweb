@@ -198,7 +198,7 @@
 				</ul>
 			{/if}
 			{#if product.tipoImagen === 'foto' && images.length > 1}
-				<ul class="flex gap-2 overflow-x-auto" aria-label="Fotos">
+				<ul class="flex gap-2 overflow-x-auto overscroll-x-contain" aria-label="Fotos">
 					{#each images as photo, i (photo.key)}
 						<li class="shrink-0">
 							<button

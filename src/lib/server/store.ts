@@ -158,13 +158,21 @@ export async function loadReviews(productId?: string): Promise<StoreReview[]> {
 	}));
 }
 
-export type GalleryItem = { id: string; titulo: string; coleccion: string | null; src: string };
+export type GalleryItem = {
+	id: string;
+	titulo: string;
+	coleccion: string | null;
+	src: string;
+	/** Dimensiones intrínsecas (null en fotos antiguas sin metadatos). */
+	ancho: number | null;
+	alto: number | null;
+};
 
 export async function loadGallery(): Promise<GalleryItem[]> {
 	const rows = unwrap(
 		await db
 			.from('gallery_items')
-			.select('id, titulo, updated_at, collections(slug)')
+			.select('id, titulo, updated_at, ancho, alto, collections(slug)')
 			.order('orden')
 			.order('created_at', { ascending: false })
 	);
@@ -172,7 +180,9 @@ export async function loadGallery(): Promise<GalleryItem[]> {
 		id: item.id,
 		titulo: item.titulo,
 		coleccion: item.collections?.slug ?? null,
-		src: `/img/g/${item.id}?v=${Date.parse(item.updated_at)}`
+		src: `/img/g/${item.id}?v=${Date.parse(item.updated_at)}`,
+		ancho: item.ancho,
+		alto: item.alto
 	}));
 }
 

@@ -47,14 +47,17 @@
 			onload={() => (loadedSrc = image.src)}
 			{@attach markLoaded}
 			class={cn(
-				'pointer-events-none absolute inset-0 size-full object-cover transition-[opacity,scale] duration-500 image-guard',
+				'pointer-events-none absolute inset-0 size-full object-cover transition-[opacity,scale] duration-500 image-guard motion-reduce:transition-none',
 				blend && 'mix-blend-multiply',
 				loaded ? 'scale-100 opacity-100' : 'scale-[1.02] opacity-0'
 			)}
 		/>
 	{/key}
 	{#if !loaded}
-		<div class="absolute inset-0 animate-pulse bg-foreground/5" aria-hidden="true"></div>
+		<div
+			class="absolute inset-0 bg-foreground/5 motion-safe:animate-pulse"
+			aria-hidden="true"
+		></div>
 	{/if}
 	<div
 		class="absolute inset-0 image-guard"

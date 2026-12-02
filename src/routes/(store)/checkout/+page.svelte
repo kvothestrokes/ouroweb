@@ -6,7 +6,7 @@
 	import ExternalLink from '#lib/components/store/ExternalLink.svelte';
 	import OrderSummary from '#lib/components/store/OrderSummary.svelte';
 	import { cartQuote, cartRows, toCheckoutItems } from '#lib/client/cart-view.js';
-	import { DELIVERY_METHODS, parseCheckout, type DeliveryMethod } from '#lib/domain/checkout.js';
+	import { DELIVERY_METHODS, type DeliveryMethod } from '#lib/domain/delivery.js';
 	import { formatMoney } from '#lib/domain/money.js';
 	import type { PlacedOrder } from '#lib/server/orders.js';
 	import { cart } from '#lib/stores/cart.svelte.js';
@@ -82,12 +82,6 @@
 			notas,
 			items: toCheckoutItems(cart.lines)
 		};
-		// Same validation as the server, to point at the field before sending.
-		const local = parseCheckout(payload);
-		if (!local.ok) {
-			showError(local.message);
-			return;
-		}
 		sending = true;
 		errorMessage = null;
 		errorField = null;
@@ -120,8 +114,12 @@
 	/** Moves focus to the success heading so screen readers announce it. */
 	const focusOnMount = (node: HTMLElement) => node.focus();
 
+	// Patrones en constantes: los `{n}` literales dentro de un atributo los lee Svelte como expresión.
+	const WHATSAPP_PATTERN = '[0-9+()\\s-]{10,25}';
+	const CP_PATTERN = '[0-9]{5}';
+
 	const field =
-		'h-12 w-full rounded-lg border border-border bg-surface px-3 text-base text-foreground placeholder:text-muted-foreground focus:border-purple-light';
+		'h-12 w-full rounded-lg border border-border bg-surface px-3 text-base text-foreground placeholder:text-muted-foreground focus:border-purple-light user-invalid:border-danger';
 	const label = 'flex flex-col gap-1.5 text-sm';
 </script>
 
@@ -221,7 +219,6 @@
 				}}
 				onchange={() => (errorMessage = null)}
 				class="flex flex-col gap-8"
-				novalidate
 			>
 				{#if errorMessage && errorField}
 					<p
@@ -259,6 +256,7 @@
 								type="tel"
 								inputmode="numeric"
 								autocomplete="tel-national"
+								pattern={WHATSAPP_PATTERN}
 								placeholder="10 dígitos"
 								required
 								aria-describedby={errorField === 'whatsapp'
@@ -339,6 +337,7 @@
 								aria-invalid={(errorField === 'direccion' && !direccion.cp.trim()) || undefined}
 								inputmode="numeric"
 								autocomplete="postal-code"
+								pattern={CP_PATTERN}
 								maxlength="5"
 								required
 								class={field}

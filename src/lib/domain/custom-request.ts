@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { FormResult } from './catalog.js';
 import { cleanText, parseContact, type Contact } from './checkout.js';
 import { parseMoney } from './money.js';
+import { MAX_REFERENCE_IMAGES, type SizeBreakdownItem } from './custom-request-rules.js';
 
 export type CustomRequestTypeInput = {
 	nombre: string;
@@ -27,14 +28,10 @@ export function customRequestTypeFromForm(form: FormData): FormResult<CustomRequ
 	return { ok: true, value: { nombre, precio_desde: precio, activo: form.get('activo') === 'on' } };
 }
 
-export type SizeBreakdownItem = {
-	talla: string;
-	cantidad: number;
-};
-
 export const sizeBreakdownItemSchema = z.object({
 	talla: z.string().trim().min(1).max(20),
-	cantidad: z.number().int().min(1).max(999)
+	cantidad: z.number().int().min(1).max(999),
+	color: z.string().trim().max(40).optional().nullable()
 });
 
 export function parseSizeBreakdown(raw: unknown): SizeBreakdownItem[] {
@@ -54,7 +51,11 @@ export function parseSizeBreakdown(raw: unknown): SizeBreakdownItem[] {
 	for (const item of parsed) {
 		const res = sizeBreakdownItemSchema.safeParse(item);
 		if (res.success && res.data.cantidad > 0) {
-			valid.push(res.data);
+			valid.push({
+				talla: res.data.talla,
+				cantidad: res.data.cantidad,
+				...(res.data.color ? { color: res.data.color } : {})
+			});
 		}
 	}
 	return valid;
@@ -70,8 +71,6 @@ export type CustomRequestInput = {
 	color?: string | null;
 	desglose_tallas?: SizeBreakdownItem[];
 };
-
-export const MAX_REFERENCE_IMAGES = 3;
 
 /** Today in Mexico City as `YYYY-MM-DD`. */
 function localDate(now: Date): string {
@@ -160,3 +159,6 @@ export function customRequestFromForm(
 		}
 	};
 }
+
+export { aggregateGarmentUnits, MAX_REFERENCE_IMAGES } from './custom-request-rules.js';
+export type { GarmentUnit, SizeBreakdownItem } from './custom-request-rules.js';

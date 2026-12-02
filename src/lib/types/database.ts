@@ -433,6 +433,8 @@ export type Database = {
 			};
 			gallery_items: {
 				Row: {
+					alto: number | null;
+					ancho: number | null;
 					collection_id: string | null;
 					created_at: string;
 					id: string;
@@ -442,6 +444,8 @@ export type Database = {
 					updated_at: string;
 				};
 				Insert: {
+					alto?: number | null;
+					ancho?: number | null;
 					collection_id?: string | null;
 					created_at?: string;
 					id?: string;
@@ -451,6 +455,8 @@ export type Database = {
 					updated_at?: string;
 				};
 				Update: {
+					alto?: number | null;
+					ancho?: number | null;
 					collection_id?: string | null;
 					created_at?: string;
 					id?: string;

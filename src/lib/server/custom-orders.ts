@@ -135,7 +135,12 @@ export async function placeCustomOrder(
 
 	const breakdownText =
 		request.desglose_tallas && request.desglose_tallas.length > 0
-			? `Tallas: ${request.desglose_tallas.map((item) => `${item.cantidad}x ${item.talla}`).join(', ')}`
+			? `Tallas y prendas:\n${request.desglose_tallas
+					.map(
+						(item) =>
+							`  • ${item.cantidad}x ${item.talla}${item.color ? ` (Color ${item.color})` : ''}`
+					)
+					.join('\n')}`
 			: null;
 
 	const resumen = [

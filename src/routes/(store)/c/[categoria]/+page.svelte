@@ -62,7 +62,7 @@
 			collections={data.collections}
 			total={data.products.length}
 		>
-			<ProductGrid products={data.products} preferredColors={data.filters.colores}>
+			<ProductGrid products={data.products} eagerCount={0} preferredColors={data.filters.colores}>
 				{#snippet empty()}
 					<EmptyState title="Nada con esos filtros">
 						Prueba quitando alguno para ver más diseños.

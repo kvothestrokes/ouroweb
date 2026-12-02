@@ -18,7 +18,7 @@
 
 <nav aria-label="Subcategorías de {parent.nombre}" class="border-b border-border bg-background/95">
 	<ul
-		class="mx-auto flex max-w-7xl [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-3 md:px-6 [&::-webkit-scrollbar]:hidden"
+		class="mx-auto flex max-w-7xl [scrollbar-width:none] gap-2 overflow-x-auto overscroll-x-contain px-4 py-3 md:px-6 [&::-webkit-scrollbar]:hidden"
 	>
 		{#each chips as chip (chip.slug)}
 			{@const isActive = chip.slug === active}

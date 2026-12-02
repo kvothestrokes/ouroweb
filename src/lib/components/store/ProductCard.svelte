@@ -88,7 +88,7 @@
 						blend={isMockup}
 						alt={option ? `${product.nombre} en color ${option.nombre}` : product.nombre}
 						sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-						class="aspect-[4/5] transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+						class="aspect-[4/5] transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
 					/>
 				{:else}
 					<div
@@ -136,7 +136,7 @@
 			{/if}
 			<div
 				class={cn(
-					'absolute inset-x-2 bottom-2 rounded-xl bg-overlay/95 p-2.5 text-overlay-foreground shadow-lg backdrop-blur-sm transition-all duration-200',
+					'absolute inset-x-2 bottom-2 rounded-xl bg-overlay/95 p-2.5 text-overlay-foreground shadow-lg backdrop-blur-sm transition-all duration-200 motion-reduce:transition-none',
 					sheetOpen
 						? 'visible translate-y-0 opacity-100'
 						: 'invisible translate-y-2 opacity-0 [@media(hover:hover)]:group-hover:visible [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100'

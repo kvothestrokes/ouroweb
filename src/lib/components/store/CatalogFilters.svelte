@@ -9,7 +9,7 @@
 	} from '#lib/domain/catalog-filters.js';
 	import type { Facets, StoreCollection } from '#lib/domain/store-product.js';
 	import { cn } from '#lib/utils.js';
-	import Panel from './Panel.svelte';
+	import { Panel } from '#lib/components/ui/panel/index.js';
 
 	type Props = {
 		filters: CatalogFilters;
@@ -202,13 +202,7 @@
 <div class="lg:grid lg:grid-cols-[15rem_1fr] lg:gap-10">
 	<aside class="hidden lg:block" aria-label="Filtros">
 		<h2 class="mb-6 font-display text-lg">Filtros</h2>
-		<form
-			method="GET"
-			onformdata={dropEmpty}
-			data-auto="true"
-			data-sveltekit-noscroll
-			data-sveltekit-keepfocus
-		>
+		<form method="GET" onformdata={dropEmpty} data-auto="true" data-sveltekit-reset="false">
 			{@render fields(true)}
 			<noscript>
 				<button
@@ -253,7 +247,7 @@
 						</span>
 					{/if}
 				</button>
-				<form method="GET" onformdata={dropEmpty} data-sveltekit-noscroll data-sveltekit-keepfocus>
+				<form method="GET" onformdata={dropEmpty} data-sveltekit-reset="false">
 					{#each page.url.searchParams
 						.entries()
 						.filter(([key]) => key !== 'orden') as [key, value], i (i)}
@@ -285,7 +279,7 @@
 		method="GET"
 		onformdata={dropEmpty}
 		onsubmit={() => (panelOpen = false)}
-		data-sveltekit-noscroll
+		data-sveltekit-reset="false"
 	>
 		{@render fields(false)}
 	</form>

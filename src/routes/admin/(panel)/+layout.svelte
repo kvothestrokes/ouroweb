@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import { LogOut } from '@lucide/svelte';
+	import { logo72, logo144 } from '#lib/assets/brand.js';
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import { NAV, isActive } from './nav.js';
 	import type { LayoutProps } from './$types';
@@ -61,17 +62,20 @@
 {/snippet}
 
 {#if navigating.to}
-	<div
-		role="progressbar"
-		aria-label="Cargando"
-		class="fixed inset-x-0 top-0 z-50 h-0.5 animate-pulse bg-gold-fill"
-	></div>
+	<progress class="loading-bar" aria-label="Cargando"></progress>
 {/if}
 
 <div class="min-h-dvh bg-background md:grid md:grid-cols-[15rem_1fr]">
 	<aside class="hidden border-r border-border bg-surface md:flex md:flex-col">
 		<a href={resolve('/admin/(panel)')} class="flex items-center gap-3 px-5 py-6">
-			<img src="/brand/ourologo.webp" alt="" width="36" height="36" class="size-9 rounded-full" />
+			<img
+				src={logo72}
+				srcset="{logo72} 1x, {logo144} 2x"
+				alt=""
+				width="36"
+				height="36"
+				class="size-9 rounded-full"
+			/>
 			<span class="font-display text-lg text-gold">Ouroboros</span>
 		</a>
 		<nav aria-label="Panel" class="flex-1 px-3">
@@ -84,7 +88,8 @@
 			<div class="flex items-center justify-between gap-4 px-4 py-3 md:px-8">
 				<a href={resolve('/admin/(panel)')} class="flex items-center gap-2 md:hidden">
 					<img
-						src="/brand/ourologo.webp"
+						src={logo72}
+						srcset="{logo72} 1x, {logo144} 2x"
 						alt=""
 						width="32"
 						height="32"

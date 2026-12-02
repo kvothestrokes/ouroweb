@@ -9,7 +9,8 @@ const MIN_PHOTO_WIDTH = 600;
 const FORMATS = new Set(['jpeg', 'png', 'webp']);
 const NOT_A_PHOTO = 'La foto debe ser JPG, PNG o WebP.';
 
-export type PreparedPhoto = { ok: true; bytes: Buffer } | { ok: false; message: string };
+export type PreparedPhoto =
+	{ ok: true; bytes: Buffer; width: number; height: number } | { ok: false; message: string };
 
 /** Validates a real product photo and normalizes it to WebP no wider than MAX_PHOTO_WIDTH. */
 export async function preparePhoto(file: File): Promise<PreparedPhoto> {
@@ -37,12 +38,12 @@ export async function preparePhoto(file: File): Promise<PreparedPhoto> {
 		};
 	}
 
-	const bytes = await open()
+	const { data: bytes, info } = await open()
 		.rotate() // honor the camera orientation before EXIF is dropped
 		.resize({ width: MAX_PHOTO_WIDTH, withoutEnlargement: true })
 		.webp({ quality: 85 })
-		.toBuffer();
-	return { ok: true, bytes };
+		.toBuffer({ resolveWithObject: true });
+	return { ok: true, bytes, width: info.width, height: info.height };
 }
 
 const MIN_LOGO_WIDTH = 80;
@@ -78,7 +79,7 @@ export async function prepareLogoPhoto(file: File): Promise<PreparedPhoto> {
 		};
 	}
 
-	const bytes = await open()
+	const { data: bytes, info } = await open()
 		.rotate()
 		.resize({
 			width: MAX_LOGO_DIMENSION,
@@ -87,8 +88,8 @@ export async function prepareLogoPhoto(file: File): Promise<PreparedPhoto> {
 			withoutEnlargement: true
 		})
 		.webp({ quality: 90, alphaQuality: 100 })
-		.toBuffer();
-	return { ok: true, bytes };
+		.toBuffer({ resolveWithObject: true });
+	return { ok: true, bytes, width: info.width, height: info.height };
 }
 
 /** Validates and uploads a product photo to the `products` folder; returns its path. */

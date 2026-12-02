@@ -10,11 +10,7 @@
 </script>
 
 {#if navigating.to}
-	<div
-		class="fixed inset-x-0 top-0 z-50 h-0.5 animate-pulse bg-gold-fill"
-		role="progressbar"
-		aria-label="Cargando"
-	></div>
+	<progress class="loading-bar" aria-label="Cargando"></progress>
 {/if}
 
 <a

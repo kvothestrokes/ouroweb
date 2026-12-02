@@ -86,7 +86,7 @@
 <form
 	method="GET"
 	class="mt-6 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto_auto_auto]"
-	data-sveltekit-keepfocus
+	data-sveltekit-reset="false"
 >
 	<label class="relative block">
 		<span class="sr-only">Buscar por folio, nombre o teléfono</span>

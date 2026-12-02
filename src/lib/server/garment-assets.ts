@@ -58,9 +58,14 @@ export async function loadBase(tipo: string, color: string): Promise<Buffer | nu
 	return load ? fromDataUrl(await load()) : null;
 }
 
-/** Logo used to build the mockup watermark. */
+let watermarkSource: Promise<Buffer> | null = null;
+
+/** Logo used to build the mockup watermark (decoded once per server instance). */
 export async function loadWatermarkSource(): Promise<Buffer> {
-	const load = Object.values(watermark)[0];
-	if (!load) throw new Error('watermark source is missing');
-	return fromDataUrl(await load());
+	if (!watermarkSource) {
+		const load = Object.values(watermark)[0];
+		if (!load) throw new Error('watermark source is missing');
+		watermarkSource = load().then(fromDataUrl);
+	}
+	return watermarkSource;
 }

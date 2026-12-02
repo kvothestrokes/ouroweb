@@ -507,9 +507,16 @@
 									class="rounded-md border border-gold/40 bg-gold-fill/10 px-2.5 py-1 font-medium text-foreground"
 								>
 									Tallas: {(
-										data.request.desglose_tallas as Array<{ talla: string; cantidad: number }>
+										data.request.desglose_tallas as Array<{
+											talla: string;
+											cantidad: number;
+											color?: string;
+										}>
 									)
-										.map((item) => `${item.cantidad}x ${item.talla}`)
+										.map(
+											(item) =>
+												`${item.cantidad}x ${item.talla}${item.color ? ` (${item.color})` : ''}`
+										)
 										.join(', ')}
 								</span>
 							{/if}

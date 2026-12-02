@@ -10,7 +10,7 @@
 		preferredColors?: string[];
 	};
 
-	let { products, empty, eagerCount = 4, preferredColors }: Props = $props();
+	let { products, empty, eagerCount = 0, preferredColors }: Props = $props();
 </script>
 
 {#if products.length}

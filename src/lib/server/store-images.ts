@@ -9,7 +9,7 @@ import { isPublicProduct, publicDb } from './store.js';
 import { supabaseAdmin } from './supabase-admin.js';
 
 /** Widths the store asks for (srcset); anything else is rejected so the CDN cache stays small. */
-export const STORE_IMAGE_WIDTHS = [400, 800, 1000] as const;
+export const STORE_IMAGE_WIDTHS = [200, 400, 800, 1000] as const;
 
 /**
  * Only `w` (an allowed width) and `v` (the product version) are accepted, and `v` must be
@@ -68,7 +68,7 @@ export async function productPhoto(imageId: string, url: URL): Promise<Buffer> {
 
 	const width = canonicalImageQuery(url, Date.parse(image.products.updated_at));
 	return watermarkPhoto({
-		photo: await downloadImage(image.imagekit_path),
+		photo: await downloadImage(image.imagekit_path, [{ width }]),
 		watermark: await loadWatermarkSource(),
 		maxSize: width
 	});
@@ -76,7 +76,8 @@ export async function productPhoto(imageId: string, url: URL): Promise<Buffer> {
 
 async function watermarked(path: string, width: number): Promise<Buffer> {
 	return watermarkPhoto({
-		photo: await downloadImage(path),
+		// La CDN de ImageKit entrega la foto ya redimensionada: menos descarga y menos CPU.
+		photo: await downloadImage(path, [{ width }]),
 		watermark: await loadWatermarkSource(),
 		maxSize: width
 	});
@@ -155,7 +156,7 @@ export async function b2bProspectLogo(id: string, url: URL): Promise<Buffer> {
 	if (!prospect?.logo_imagekit_path) error(404, 'No encontrado');
 
 	const width = canonicalImageQuery(url, Date.parse(prospect.updated_at) || 1);
-	const raw = await downloadImage(prospect.logo_imagekit_path);
+	const raw = await downloadImage(prospect.logo_imagekit_path, [{ width }]);
 	return sharp(raw)
 		.resize({ width, height: width, fit: 'inside', withoutEnlargement: true })
 		.webp({ quality: 90, alphaQuality: 100 })
@@ -177,5 +178,7 @@ export const SHORT_IMAGE_HEADERS = {
  */
 export const STORE_IMAGE_HEADERS = {
 	'content-type': 'image/webp',
-	'cache-control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400'
+	// Las URLs llevan `?v=`, así que el contenido es inmutable para esa versión.
+	'cache-control':
+		'public, max-age=604800, s-maxage=604800, stale-while-revalidate=86400, immutable'
 };

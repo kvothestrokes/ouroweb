@@ -48,6 +48,6 @@ Sube el lote 01. Confirma filas y slugs, valida cero errores, importa y escribe 
 
 ## Notas
 
-- Aprobar por número también sirve: *"las 12, 40 y 61 sí; el resto no"*.
+- Aprobar por número también sirve: _"las 12, 40 y 61 sí; el resto no"_.
 - Si propone "dejar todo listo y subirlo", la respuesta es no: la orden es por lote.
 - Con `catalogo.md` el arranque se desbloquea; sin él, la Fase A corre pero la B se detiene.
