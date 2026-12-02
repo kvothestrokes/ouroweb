@@ -6,8 +6,12 @@ Este documento es para la sesión de DeepSeek Harness que corre en la **otra com
 
 - **Autoridad técnica:** el código del importador manda sobre este texto. Si algo aquí no
   cuadra con `src/lib/domain/product-import.ts` y `src/lib/domain/product.ts`, gana el código.
-- **Alcance:** clasificar **todas** las imágenes de la carpeta como playeras de la categoría
-  `ropa`, con nombre y clasificación; después, subir **solo las que Carlos apruebe**.
+- **Alcance:** de la carpeta de Descargas, separar lo que **sí** es un diseño y clasificar
+  **solo los diseños PNG con transparencia de anime o cultura pop** como playeras de la
+  categoría `ropa`; después, subir **solo las que Carlos apruebe**. Todo lo demás se aparta,
+  no se sube (§4).
+- **Las plantillas de tazas no van en este lote.** Se clasifican y se dejan listas aparte para
+  una carga posterior (§4.4).
 - **Nada se sube sin su orden explícita.** Clasificar y generar el CSV no autoriza a subir.
   Ver §9.2, §9.4 y §12.
 - **Lo que no se sabe, no se inventa.** Ver §3.
@@ -16,13 +20,17 @@ Este documento es para la sesión de DeepSeek Harness que corre en la **otra com
 
 ## 1. Objetivo y constantes de esta corrida
 
+**Qué entra:** solo diseños `.png` con transparencia real, de tema anime o cultura pop, y de
+arte plano (§4.1). Nada más. Las fotos de producto, los JPG, los PNG opacos y los temas que no
+son anime ni cultura pop **no se suben**, aunque estén bonitos.
+
 Cada producto de esta carga lleva estos valores fijos:
 
 | Campo | Valor | Nota |
 |---|---|---|
 | `categoria` | `ropa` | slug exacto. Si el catálogo trae otra subcategoría de playeras, **pregunta** antes de usarla. |
 | `tipo_prenda` | el nombre exacto del tipo de prenda del catálogo | casi seguro `Playera`. Se compara sin acentos ni mayúsculas, pero el nombre debe existir. |
-| `tipo_imagen` | `mockup` o `foto` | lo decide el árbol de §4. |
+| `tipo_imagen` | `mockup` | **siempre**, en este lote. `foto` no se usa aquí. |
 | `modo_stock` | `bajo_pedido` | no se carga inventario en esta corrida. |
 | `activo` | `si` | **vacío = borrador oculto.** Si se te olvida, nada aparece en la tienda. |
 | `destacado` | `no` | |
@@ -30,7 +38,7 @@ Cada producto de esta carga lleva estos valores fijos:
 | `precio` | vacío | la prenda hereda el precio de su tipo. Solo se escribe si el snapshot dice que el tipo no tiene precio. |
 | `precio_oferta`, `oferta_hasta` | vacío | |
 
-El resultado por producto es: **nombre legible + slug + categoría + tipo de prenda + diseño/archivo**.
+El resultado por producto es: **nombre legible + slug + categoría + tipo de prenda + diseño PNG**.
 Eso es la "clasificación".
 
 ## 2. Prerrequisitos (si falta algo, detente)
@@ -63,28 +71,90 @@ Sin él, `tipo_prenda` y `colores` se inventan y el import rechaza cada fila.
    `dudosas/` con el motivo.
 8. Todo lo que decidas queda escrito en `reporte.md`. Sin excepciones.
 
-## 4. Clasificar cada imagen
+## 4. Triaje: qué entra y qué no
 
-Recorre la carpeta completa (subcarpetas incluidas) y aplica el primer caso que cumpla:
+La carpeta de Descargas tiene de todo. **De aquí solo salen diseños para playeras.** Primero se
+separa, después se clasifica. Nada se clasifica sin pasar el triaje.
 
-**A. Arte plano con fondo transparente (el diseño solo, sin playera)** → `tipo_imagen=mockup`
-- Archivo: **PNG con transparencia**, ancho entre 400 y 1600 px.
-- Va en `diseno_oscura` (versión para prenda oscura: tinta clara).
-- Si hay una versión para prenda clara (tinta oscura, mismo dibujo), va en `diseno_clara`.
-- Si el dibujo funciona igual en claro y oscuro, **basta `diseno_oscura`**: las prendas
-  claras caen a esa misma versión como respaldo. No dupliques el archivo.
+### 4.1 El único tipo admitido en este lote
+
+Un diseño válido cumple **las cuatro** condiciones:
+
+1. **Es `.png` de verdad.** Extensión y contenido. Un JPG renombrado a `.png` no cuenta.
+2. **Tiene transparencia real.** El canal alfa tiene píxeles transparentes y el borde exterior
+   de la imagen es mayormente transparente. Un PNG con fondo blanco, gris o de color **no es
+   un diseño**, aunque sea PNG.
+3. **Es arte plano:** el dibujo solo. Sin playera, sin taza, sin cuerpo, sin mesa, sin manos,
+   sin sombra proyectada, sin fondo.
+4. **Es de anime o cultura pop.** Series, películas, videojuegos, música, internet, personajes.
+   Si no lo es, se excluye (§4.3).
+
+Dimensiones: ancho entre **400 y 1600 px**. Fuera de rango se anota en `nota` y va a `dudosas/`.
+
+### 4.2 Diseño vs. foto de producto
+
+El error caro es subir una foto como si fuera un diseño. Señales, en orden de peso:
+
+| Señal | Diseño | Foto de producto |
+|---|---|---|
+| Extensión | `.png` | `.jpg`, `.jpeg`, `.webp`, o `.png` sin alfa |
+| Borde de la imagen | transparente | opaco, blanco, gris, mesa, pared |
+| Contenido | el dibujo solo | se ve la taza, la playera, el cuerpo, la mesa |
+| Sombra o reflejo | no | sí |
+| Tamaño y origen | arte a escala | 2000 px o más, con EXIF de cámara o resize de mensajería |
+| Nombre | suele describir el diseño | `IMG_20240612_…`, `WhatsApp Image …`, `Screenshot …` |
+
+Casos que **confunden** y hay que resolver a mano:
+
+- **Mockup ya armado exportado en PNG con transparencia.** Se ve la playera recortada, sin fondo.
+  Tiene alfa, pero **es foto de producto**, no diseño. Es el caso que más se cuela.
+- **Foto de una taza o de una playera con plantilla aplicada.** Trae diseño, pero es una foto.
+  Fuera del lote.
+- **Capturas de pantalla, collages, hojas de stickers, imágenes con marca de agua de otra tienda,
+  dos productos en la misma imagen.** Fuera.
+
+### 4.3 Tema: solo anime o cultura pop
+
+Entra: personajes y escenas de anime, manga, películas, series, videojuegos, cómics, música y
+memes; logos y tipografías de franquicia; fan art claramente identificable.
+
+No entra: frases motivacionales sueltas, abstractos, florales, animalitos genéricos, stock,
+texturas, plantillas de texto, marcas que no son cultura pop.
+
+Si el tema no se decide: `tema=revisar` y a `dudosas/`. No se adivina, y no se convierte una
+duda en un `si` para "no dejar la fila vacía".
+
+### 4.4 Plantillas de tazas (otro lote, no este)
+
+Se clasifican **y se apartan**. No entran a `productos.csv` ni al ZIP de playeras.
+
+Señales de plantilla de taza: PNG con transparencia, **proporción ancha** (aproximadamente de
+2:1 a 2.5:1), arte que envuelve —no centrado—, y a veces el nombre lo dice (`taza`, `mug`,
+`wrap`, `11oz`, `15oz`). Si una plantilla también serviría para playera y la proporción es
+normal, va a `diseno-playera`; la proporción ancha manda.
+
+Salida: `plantillas-tazas.csv` con `#`, `archivo`, `nombre_propuesto`, `tema`, `ancho`, `alto`,
+`nota`. Sin productos, sin ZIP, sin import. Se cargan en otra corrida, con sus propias reglas.
+
+### 4.5 Árbol de decisión
+
+Aplica el primer caso que cumpla y anota el `destino`:
+
+1. ¿No es PNG, o no tiene transparencia real? → `foto-producto` si es foto; `excluida` si no.
+2. ¿Se ve una taza, una playera, una persona o una mesa? → `foto-producto`.
+3. ¿Es proporción ancha tipo taza (2:1 a 2.5:1)? → `plantilla-taza`.
+4. ¿El tema no es anime ni cultura pop? → `excluida`.
+5. ¿Ancho menor a 400 px o mayor a 1600 px, o el tema es dudoso? → `dudosas/`.
+6. Todo lo demás → `diseno-playera`. **Solo estos llegan a `productos.csv`.**
+
+### 4.6 Clasificar el diseño que sí entra
+
+- `tipo_imagen=mockup` siempre. En este lote `fotos` va **siempre vacía**.
+- El PNG va en `diseno_oscura` (versión para prenda oscura: tinta clara).
+- Si hay versión para prenda clara (tinta oscura, mismo dibujo), va en `diseno_clara`.
+- Si el dibujo funciona igual en claro y oscuro, **basta `diseno_oscura`**: las prendas claras
+  caen a esa misma versión como respaldo. No dupliques el archivo.
 - `diseno_nombre`: nombre corto del diseño (ej. `Guts rojo`). Si se omite, se usa el del producto.
-
-**B. Foto de playera puesta, mockup ya armado, o cualquier imagen con fondo** → `tipo_imagen=foto`
-- Archivo: JPG, PNG o WebP, ancho mínimo 600 px (se guarda recortado a 2000 como máximo).
-- Va en `fotos`, con el nombre del archivo. Varias fotos del mismo producto: `frente.jpg|detalle.jpg`.
-
-**C. No se puede decidir** (borroso, repetido, sin playera ni diseño, marca de agua de otra
-tienda, dos productos en una imagen) → mover a `dudosas/` y anotarlo en `reporte.md`.
-No se importa. Es mejor 20 dudosas documentadas que 20 productos mal clasificados.
-
-> El tipo `foto` **no admite** columnas de diseño. El tipo `mockup` **no admite** `fotos`.
-> Mezclarlos es rechazo seguro de la fila.
 
 ## 5. Nombre, slug y archivos
 
@@ -95,7 +165,7 @@ Para cada producto importable:
 2. **`slug`** — `nombre` en minúsculas, sin acentos ni ñ, separado por guiones.
    Debe ser único en todo el lote y no existir ya en la tienda.
    Ejemplo: `berserk-guts-rojo`.
-3. **Nombre de archivo** = `<slug>.<ext>`. ASCII puro: **sin acentos, sin ñ, sin espacios,
+3. **Nombre de archivo** = `<slug>.png`. ASCII puro: **sin acentos, sin ñ, sin espacios,
    sin mayúsculas**. El emparejamiento ignora mayúsculas y normaliza Unicode; un nombre con
    acentos escrito en distinta forma (NFD vs NFC) es el error más común y silencioso.
 4. **Un nombre de archivo = una imagen** en todo el paquete. Dos imágenes con el mismo nombre
@@ -118,17 +188,11 @@ el nombre sí, y no se repiten):
 nombre,slug,categoria,tipo_imagen,tipo_prenda,diseno_nombre,diseno_oscura,diseno_clara,diseno_existente,colores,fotos,descripcion,precio,precio_oferta,oferta_hasta,modo_stock,stock,colecciones,permite_personalizar,destacado,activo
 ```
 
-Ejemplo (mockup):
+Ejemplo (todas las filas de este lote son así: `mockup`, sin `fotos`):
 
 ```
 Nombre,slug,categoria,tipo_imagen,tipo_prenda,diseno_nombre,diseno_oscura,diseno_clara,diseno_existente,colores,fotos,descripcion,precio,precio_oferta,oferta_hasta,modo_stock,stock,colecciones,permite_personalizar,destacado,activo
 Berserk Guts Rojo,berserk-guts-rojo,ropa,mockup,Playera,Guts rojo,berserk-guts-rojo.png,,,Negro|Blanco,,,,,,,,bajo_pedido,,,si,no,si
-```
-
-Ejemplo (foto):
-
-```
-Berserk Guts Foto,berserk-guts-foto,ropa,foto,Playera,,,,,Negro|Blanco,berserk-guts-foto.jpg,,,,,,bajo_pedido,,,no,no,si
 ```
 
 Reglas de escritura:
@@ -137,12 +201,12 @@ Reglas de escritura:
   los dos y cuida que ninguna descripción lleve el separador sin comillas.
 - **Comillas:** un valor que contenga coma, comilla o salto de línea va entre comillas dobles,
   y las comillas internas se duplican (`""`).
-- **Listas:** `colores` y `fotos` usan **barra vertical `|`** como separador. Nada de comas.
+- **Listas:** `colores` usa **barra vertical `|`** como separador. Nada de comas. `fotos` va
+  vacía en todas las filas de este lote.
 - **Colores:** cópialos **literal** de `catalogo.md` para ese tipo de prenda. Si el catálogo
   dice `Negro`, no escribas `negro`, `Black` ni `Negro oscuro`.
 - **`descripcion`**: máximo 2000 caracteres. Sin precios ni promesas que no estén confirmadas.
-- **`tipo_prenda`** va en las filas `mockup` y también en las `foto` si es una playera; no se
-  omite en `mockup`.
+- **`tipo_prenda`** nunca se omite: es obligatorio en toda fila `mockup`.
 - **`slug` duplicado dentro del CSV** tumba la segunda fila. Verifica unicidad antes de cerrar.
 - **Máximo 500 filas por CSV.** Si hay más, parte en lotes (`lote-01`, `lote-02`…).
 - Los `si`/`no` aceptan `si`, `s`, `true`, `1`, `x`, `yes`; vacío = no. Cualquier otra cosa es error.
@@ -151,11 +215,14 @@ Reglas de escritura:
 
 Repasa y corrige en el CSV, en este orden:
 
+- [ ] **Toda fila viene de `destino=diseno-playera` con `tema` anime o cultura pop.** Si se coló
+      una foto de producto, una plantilla de taza o un PNG opaco, se saca aquí.
 - [ ] Encabezado con las 21 columnas, sin repetidas ni faltantes (`nombre`, `categoria`,
       `tipo_imagen` son obligatorias).
+- [ ] `tipo_imagen=mockup` en **todas** las filas; `fotos` vacía en todas.
 - [ ] Cada fila `mockup` tiene `tipo_prenda`, al menos un color y `diseno_oscura` o `diseno_clara`.
-- [ ] Cada archivo de diseño es **.png** (la extensión se valida: no `.PNG` renombrado, no `.webp`).
-- [ ] Cada fila `foto` tiene `fotos` con 1 a 8 archivos y **ninguna** columna de diseño.
+- [ ] Cada archivo de diseño es **.png con transparencia real**, no un JPG renombrado ni un PNG
+      con fondo.
 - [ ] Cada nombre de archivo del CSV **existe** en el paquete, escrito idéntico (sin acentos,
       sin carpeta; si lleva carpeta se ignora, pero el nombre base debe coincidir).
 - [ ] Ningún archivo del paquete se llama igual que otro.
@@ -182,7 +249,8 @@ Un ZIP por lote, con el CSV y las imágenes de las filas que van en él:
 - Por fila, las imágenes deben pesar **≤ 4 MB** juntas. Si no, el panel las reduce solo
   (diseños a 1600 px PNG, fotos a 2000 px WebP); si aun así no alcanza, la fila falla con
   `Las imágenes de esta fila pesan más de 4 MB aun reducidas` → separa o reduce tú la imagen.
-- No metas la carpeta `dudosas/` en el ZIP.
+- No metas en el ZIP `dudosas/`, las plantillas de taza, las fotos de producto ni ninguna imagen
+  que no esté en el CSV. Solo entran los PNG de las filas.
 
 ## 9. Tres fases y dos compuertas
 
@@ -207,24 +275,30 @@ de una imagen ("la 47") sin escribir el nombre completo.
 |---|---|---|
 | `#` | agente | número estable, 1..N |
 | `archivo` | agente | nombre original, tal cual, sin ruta |
-| `nombre_propuesto` | agente | ≤ 80 caracteres, legible |
-| `slug_propuesto` | agente | ASCII, único |
-| `tipo` | agente | `mockup` o `foto` |
-| `tipo_prenda` | agente | del catálogo, literal |
-| `colores` | agente | del catálogo, literal, separados por `|` |
+| `destino` | agente | `diseno-playera`, `plantilla-taza`, `foto-producto` o `excluida` (§4.5) |
+| `tema` | agente | `anime`, `cultura-pop`, `otro` o `revisar` |
+| `nombre_propuesto` | agente | ≤ 80 caracteres, legible. Vacío en las `excluida` |
+| `slug_propuesto` | agente | ASCII, único. Vacío en las `excluida` |
+| `tipo_prenda` | agente | del catálogo, literal. Solo en `diseno-playera` |
+| `colores` | agente | del catálogo, literal, separados por `|`. Solo en `diseno-playera` |
 | `confianza` | agente | `alta`, `media` o `baja` |
-| `nota` | agente | una línea: por qué ese tipo o qué le falta |
+| `nota` | agente | una línea: por qué ese destino o qué le falta |
 | `estado` | **Carlos** | vacío = pendiente; `si` = incluir; `no` = descartar |
 | `nombre_final` | **Carlos** | opcional, si corrige el nombre propuesto |
 
 Reglas de la Fase A:
 
+- Se listan **todas** las imágenes de la carpeta, incluidas las excluidas, con su `nota`.
+  Excluir también es clasificar: así se ve que se revisó y no se perdió nada.
 - `estado` se entrega **vacío en todas las filas**. Pendiente nunca significa incluida.
 - `confianza=baja` obliga a explicar en `nota` y a mandar la imagen a `dudosas/`.
+- Solo `diseno-playera` puede llegar a `productos.csv`. `plantilla-taza`, `foto-producto` y
+  `excluida` se quedan en el listado.
 - `contacto.html`: cuadrícula con la miniatura, el `#` y el nombre propuesto, para revisar de un
   vistazo. Opcional pero recomendado; no sustituye a `clasificacion.csv`.
-- Al terminar, **el agente se detiene** y reporta en el chat: total de imágenes, cuántas
-  `mockup`, cuántas `foto`, cuántas `dudosas`, y qué datos del catálogo le faltaron.
+- Al terminar, **el agente se detiene** y reporta en el chat: total de imágenes; cuántas en cada
+  `destino`; de los `diseno-playera`, cuántas con `tema` anime y cuántas cultura pop; cuántas
+  `dudosas`; y qué datos del catálogo le faltaron.
 
 ### 9.2 Compuerta 1 — la revisión de Carlos
 
@@ -243,12 +317,14 @@ Sin Compuerta 1 cerrada no empieza la Fase B.
 
 ### 9.3 Fase B — `productos.csv` y el paquete (solo aprobadas)
 
-- Solo entran filas con `estado=si`. Nada de "ya que estaba", nada de pendientes "por si acaso".
+- Solo entran filas que cumplan **las tres**: `estado=si`, `destino=diseno-playera` y
+  `tema` anime o cultura pop. Nada de "ya que estaba", nada de pendientes "por si acaso", nada
+  de plantillas de taza aunque estén aprobadas: van a otro lote.
 - Antes de escribir el CSV, el agente publica en el chat **la lista exacta de slugs** y el total.
-  Si el total no coincide con las aprobadas, se detiene y lo dice.
+  Si el total no coincide con las aprobadas de ese destino, se detiene y lo dice.
 - Genera `productos.csv` según §6, lo autochequea según §7 y empaqueta `lote-01.zip` según §8,
-  con **solo** las imágenes de esas filas (máximo 500). `dudosas/` y todo lo no aprobado queda
-  fuera del ZIP.
+  con **solo** las imágenes de esas filas (máximo 500). `dudosas/`, las plantillas de taza y todo
+  lo no aprobado queda fuera del ZIP.
 - El lote se reporta como **listo, no subido**.
 
 ### 9.4 Compuerta 2 — la orden de subir
@@ -279,6 +355,9 @@ entonces se sigue con el resto.
 para un lote concreto, y en ese caso se aplica igual todo lo anterior.
 
 ## 10. Errores del validador → causa → arreglo
+
+Las filas sobre productos `foto` no aplican a este lote (aquí todo es `mockup`), pero se quedan
+en la tabla porque el validador emite los mismos mensajes.
 
 | Mensaje | Causa | Arreglo |
 |---|---|---|
@@ -324,7 +403,8 @@ para un lote concreto, y en ese caso se aplica igual todo lo anterior.
 Al terminar la **Fase A** (y detenerse):
 
 ```
-clasificacion.csv        # todas las imágenes, estado=pendiente, para revisar
+clasificacion.csv        # TODAS las imágenes con destino y tema, estado=pendiente
+plantillas-tazas.csv     # las plantillas de taza apartadas, para otro lote
 contacto.html            # miniaturas numeradas para revisar de un vistazo
 dudosas/                 # imágenes no clasificables, con su motivo
 ```
@@ -332,7 +412,7 @@ dudosas/                 # imágenes no clasificables, con su motivo
 Al cerrar la **Fase B** (y detenerse):
 
 ```
-productos.csv            # SOLO las filas con estado=si
+productos.csv            # SOLO filas estado=si + destino=diseno-playera + tema anime/cultura pop
 lote-01.zip              # SOLO las imágenes de esas filas
 reporte.md               # ver abajo
 ```
@@ -343,18 +423,24 @@ Al terminar la **Fase C**:
 resultados.md            # fila → resultado → slug → id
 ```
 
-`reporte.md` debe traer: total de imágenes encontradas; cuántas van como `mockup`, cuántas como
-`foto`, cuántas a `dudosas`; cuántas aprobadas, descartadas y bloqueadas; la tabla
-`# → archivo → nombre → slug → tipo → estado`; los valores del catálogo usados (`tipo_prenda`,
-colores) con la fuente; y lo que quedó pendiente por decisión humana.
+`reporte.md` debe traer: total de imágenes encontradas; cuántas en cada `destino`
+(`diseno-playera`, `plantilla-taza`, `foto-producto`, `excluida`, `dudosas`); de las de
+`diseno-playera`, cuántas son anime y cuántas cultura pop; cuántas aprobadas, descartadas y
+bloqueadas; la tabla `# → archivo → destino → tema → nombre → estado`; los valores del catálogo
+usados (`tipo_prenda`, colores) con la fuente; y lo que quedó pendiente por decisión humana.
 
 ## 12. Prohibido
 
 - **Subir por iniciativa propia.** Ni al detectar que todo valida, ni "para adelantar", ni con
   todo aprobado. Se espera la orden de §9.4.
 - **Incluir algo que no esté en `estado=si`**, ni en el CSV, ni en el ZIP, ni en el lote.
+- **Meter en el lote de playeras algo que no sea un diseño PNG con transparencia.** Ni fotos de
+  producto, ni mockups ya armados, ni JPG, ni PNG con fondo, ni plantillas de taza.
+- **Subir plantillas de tazas en esta corrida.** Se listan y se esperan a su propio lote.
 - Interpretar "ok", "súbelo" o un silencio como permiso para subir otro lote.
 - Inventar colores, prendas, colecciones, precios o categorías.
+- Adivinar el tema para no dejar la fila vacía: si no es claramente anime o cultura pop, va a
+  `dudosas/`.
 - Renombrar o mover imágenes originales de la carpeta fuente: se trabaja sobre **copias**.
 - Subir imágenes a ImageKit por fuera del panel.
 - Re-subir un CSV con filas ya importadas.
